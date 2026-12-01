@@ -17,8 +17,8 @@ export const APP_CONFIG = {
   // Kunci penyimpanan sesi & cache lokal (seluruh payload dienkripsi AES-256-GCM)
   STORAGE_KEYS: {
     SESSION_ENC: '__srk_session_enc_v3',
-    CMS_CACHE: '__srk_cms_enc_v3',
-    DEMO_DB: '__srk_db_enc_v4',
+    CMS_CACHE: '__srk_cms_enc_v5',
+    DEMO_DB: '__srk_db_enc_v5',
     TOUR_DONE_PREFIX: '__srk_tour_',
     LEGACY_KEYS: [
       'ojs_unindra_token',
@@ -27,7 +27,9 @@ export const APP_CONFIG = {
       'ojs_unindra_demo_db_v1',
       'semnasristeksi_cms_cache_v2',
       'semnasristeksi_demo_db_v2',
-      '__srk_db_enc_v3'
+      '__srk_cms_enc_v3',
+      '__srk_db_enc_v3',
+      '__srk_db_enc_v4'
     ]
   },
 
@@ -43,7 +45,7 @@ export const APP_CONFIG = {
     site_tagline: 'Open Journal Systems Terakreditasi - Program Studi Sistem Informasi UNINDRA',
     institution_name: 'Universitas Indraprasta PGRI (UNINDRA)',
     department_name: 'Program Studi Sistem Informasi - Fakultas Teknik dan Ilmu Komputer',
-    logo_url: 'assets/img/logo-unindra-default.svg',
+    logo_url: 'assets/img/logo-unindra.png',
     primary_color: '#89CFF0',
     secondary_color: '#0F2C59',
     accent_color: '#F5B82E',

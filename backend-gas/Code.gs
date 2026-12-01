@@ -88,7 +88,7 @@ const DEFAULT_CMS_CONFIG = {
   site_tagline: 'Open Journal Systems Terakreditasi - Program Studi Sistem Informasi UNINDRA',
   institution_name: 'Universitas Indraprasta PGRI (UNINDRA)',
   department_name: 'Program Studi Sistem Informasi - Fakultas Teknik dan Ilmu Komputer',
-  logo_url: 'assets/img/logo-unindra-default.svg',
+  logo_url: 'assets/img/logo-unindra.png',
   primary_color: '#89CFF0',
   secondary_color: '#0F2C59',
   accent_color: '#F5B82E',

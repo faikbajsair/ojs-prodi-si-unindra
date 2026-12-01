@@ -681,7 +681,7 @@ export class DashboardView {
 
             <!-- Logo Upload / URL -->
             <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <img id="cms-logo-preview" src="${UiComponents.escapeHtml(cfg.logo_url || 'assets/img/logo-unindra-default.svg')}" alt="Logo Preview" class="w-16 h-16 rounded-xl bg-white p-1.5 border border-slate-200 object-contain shrink-0" />
+              <img id="cms-logo-preview" src="${UiComponents.escapeHtml(cfg.logo_url || 'assets/img/logo-unindra.png')}" alt="Logo Preview" class="w-16 h-16 rounded-xl bg-white p-1.5 border border-slate-200 object-contain shrink-0" />
               <div class="flex-1 w-full space-y-2">
                 <label class="block text-xs font-bold text-slate-700">URL Logo atau Upload Logo Baru (PNG/SVG/JPG)</label>
                 <div class="flex flex-wrap gap-2">
