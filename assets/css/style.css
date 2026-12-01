@@ -37,11 +37,16 @@ body {
 
 /* Dynamic White-Label Utility Classes */
 .bg-cms-primary { background-color: var(--cms-primary) !important; }
-.bg-cms-primary-soft { background-color: color-mix(in srgb, var(--cms-primary) 16%, white) !important; }
+.bg-cms-primary-soft { background-color: #EBF7FD; background-color: color-mix(in srgb, var(--cms-primary) 16%, white) !important; }
 .text-cms-primary { color: var(--cms-primary) !important; }
 .border-cms-primary { border-color: var(--cms-primary) !important; }
+.border-cms-primary-soft { border-color: #BAE6FD; border-color: color-mix(in srgb, var(--cms-primary) 50%, #E2E8F0) !important; }
 
 .bg-cms-secondary { background-color: var(--cms-secondary) !important; }
+.bg-cms-secondary-glass {
+  background-color: var(--cms-secondary) !important;
+  background-color: color-mix(in srgb, var(--cms-secondary) 96%, transparent) !important;
+}
 .text-cms-secondary { color: var(--cms-secondary) !important; }
 .border-cms-secondary { border-color: var(--cms-secondary) !important; }
 
@@ -49,6 +54,15 @@ body {
 .bg-cms-accent:hover { filter: brightness(0.94); }
 .text-cms-accent { color: var(--cms-accent) !important; }
 .border-cms-accent { border-color: var(--cms-accent) !important; }
+
+/* Explicit Hover States for Custom CMS Classes (Tailwind CDN compatible) */
+.hover\:bg-cms-primary-soft:hover {
+  background-color: #EBF7FD;
+  background-color: color-mix(in srgb, var(--cms-primary) 18%, white) !important;
+}
+.hover\:bg-cms-secondary:hover {
+  background-color: var(--cms-secondary) !important;
+}
 
 /* Hero Gradient Khas UNINDRA (Academic Navy + Sky Blue Shield Glow) */
 .hero-unindra {

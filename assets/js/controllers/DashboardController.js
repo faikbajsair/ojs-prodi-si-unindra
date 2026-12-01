@@ -455,7 +455,7 @@ class DashboardController {
       size: 'max-w-2xl',
       bodyHtml: `
         <form id="form-editorial-update" class="space-y-4">
-          <div class="p-3.5 rounded-xl bg-cms-primary-soft border border-cms-primary/50 text-xs space-y-1">
+          <div class="p-3.5 rounded-xl bg-cms-primary-soft border border-cms-primary-soft text-xs space-y-1">
             <div class="font-bold text-cms-secondary text-sm">${UiComponents.escapeHtml(sub.title)}</div>
             <div>Penulis: <strong>${UiComponents.escapeHtml(sub.author_name)}</strong> (${UiComponents.escapeHtml(sub.author_email || '-')})</div>
             ${sub.file_manuscript_url ? `<div><a href="${UiComponents.escapeHtml(sub.file_manuscript_url)}" target="_blank" class="underline font-bold text-cms-secondary">Buka File Naskah Penulis ↗</a></div>` : ''}

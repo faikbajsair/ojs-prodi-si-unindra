@@ -18,7 +18,7 @@ export class PublicView {
     }
 
     el.innerHTML = `
-      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-5 p-6 bg-cms-primary-soft border border-cms-primary/50 rounded-2xl">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-5 p-6 bg-cms-primary-soft border border-cms-primary-soft rounded-2xl">
         <div class="space-y-1.5">
           <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-cms-secondary text-white">
             EDISI TERBARU (CURRENT ISSUE)

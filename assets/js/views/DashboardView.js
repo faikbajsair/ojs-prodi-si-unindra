@@ -161,7 +161,7 @@ export class DashboardView {
                       .join('')}
                   </div>`
                 : `<ul class="space-y-2.5 text-xs text-slate-600">
-                    <li class="p-3 rounded-xl bg-cms-primary-soft border border-cms-primary/40"><strong>1. Submit Naskah:</strong> Gunakan Wizard 3 langkah di menu "Submit Naskah Baru".</li>
+                    <li class="p-3 rounded-xl bg-cms-primary-soft border border-cms-primary-soft"><strong>1. Submit Naskah:</strong> Gunakan Wizard 3 langkah di menu "Submit Naskah Baru".</li>
                     <li class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>2. Pantau Progres:</strong> Lihat Visual Status Tracker di menu "Naskah Saya & LoA".</li>
                     <li class="p-3 rounded-xl bg-amber-50 border border-amber-200"><strong>3. Unduh LoA Otomatis:</strong> Begitu status Accepted, tombol PDF LoA langsung muncul.</li>
                   </ul>`
@@ -252,7 +252,7 @@ export class DashboardView {
             <!-- STEP 3 -->
             <div data-wizard-panel="3" class="hidden space-y-4">
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-sm" id="wizard-summary-box"></div>
-              <label class="flex items-start gap-2.5 text-xs text-slate-700 bg-cms-primary-soft p-3.5 rounded-xl border border-cms-primary/50 cursor-pointer">
+              <label class="flex items-start gap-2.5 text-xs text-slate-700 bg-cms-primary-soft p-3.5 rounded-xl border border-cms-primary-soft cursor-pointer">
                 <input type="checkbox" id="wizard-agree-check" required class="mt-0.5 rounded" />
                 <span>Saya menyatakan bahwa naskah ini adalah karya asli (bebas plagiarisme), belum pernah dipublikasikan di jurnal lain, dan bersedia mengikuti proses <em>Double-Blind Peer Review</em>.</span>
               </label>

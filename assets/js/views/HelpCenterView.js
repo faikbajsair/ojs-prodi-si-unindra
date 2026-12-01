@@ -19,7 +19,7 @@ export class HelpCenterView {
 
         <!-- Panel 1: Alur Submit -->
         <div data-help-panel="alur" class="space-y-4">
-          <div class="bg-cms-primary-soft border border-cms-primary/50 rounded-xl p-4">
+          <div class="bg-cms-primary-soft border border-cms-primary-soft rounded-xl p-4">
             <h4 class="font-bold text-cms-secondary text-sm mb-1">Baru Pertama Kali Submit Jurnal? Jangan Khawatir!</h4>
             <p class="text-xs text-slate-700 leading-relaxed">
               Ikuti 5 langkah mudah di bawah ini. Seluruh proses dari pengiriman hingga terbitnya LoA dan publikasi dapat dipantau secara transparan melalui Visual Status Tracker.
