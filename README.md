@@ -38,7 +38,7 @@ Aplikasi **Open Journal Systems (OJS)** modern, responsif (Desktop, Tablet, Mobi
 │   └── Code.gs                          # Backend REST API Google Apps Script
 └── assets/
     ├── img/
-    │   └── logo-unindra.png     # Logo default khas UNINDRA
+    │   └── logo-unindra.png             # Logo resmi Universitas Indraprasta PGRI (UNINDRA)
     ├── css/
     │   └── style.css                    # Stylesheet + CSS Variables White-Label
     └── js/

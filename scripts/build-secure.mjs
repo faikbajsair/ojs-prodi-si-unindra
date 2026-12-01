@@ -79,11 +79,11 @@ function buildHtml(srcHtml, destHtml, bundleJsPath) {
   // Hapus komentar HTML agar tidak ada petunjuk internal yang bocor
   html = html.replace(/<!--[\s\S]*?-->/g, '');
   // Arahkan CSS ke versi minified
-  html = html.replace(/assets\/css\/style\.css(\?v=\d+)?/g, 'assets/css/style.min.css?v=4');
+  html = html.replace(/assets\/css\/style\.css(\?v=\d+)?/g, 'assets/css/style.min.css?v=5');
   // Ganti modul controller mentah menjadi bundle terobfuskasi
   html = html.replace(
     /<script\s+type="module"\s+src="assets\/js\/controllers\/[^"]+"><\/script>/g,
-    `<script src="${bundleJsPath}?v=4" defer></script>`
+    `<script src="${bundleJsPath}?v=5" defer></script>`
   );
   fs.writeFileSync(destHtml, html, 'utf8');
 }
@@ -96,6 +96,10 @@ async function main() {
   copyFileSafe(
     path.join(ROOT, 'assets/img/logo-unindra.png'),
     path.join(DIST, 'assets/img/logo-unindra.png')
+  );
+  copyFileSafe(
+    path.join(ROOT, 'assets/img/logo-unindra-default.svg'),
+    path.join(DIST, 'assets/img/logo-unindra-default.svg')
   );
 
   // 2. Minify CSS
