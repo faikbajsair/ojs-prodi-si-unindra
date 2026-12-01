@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jurnal Sistem Informasi UNINDRA (JSI-UNINDRA) | Open Journal Systems</title>
+  <meta name="description" content="Open Journal Systems (OJS) Program Studi Sistem Informasi Universitas Indraprasta PGRI (UNINDRA) - Publikasi Ilmiah Bidang Sistem Informasi, Tata Kelola TI, dan Rekayasa Perangkat Lunak." />
+  <link rel="icon" type="image/svg+xml" href="assets/img/logo-unindra-default.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="min-h-screen flex flex-col" data-page-title="Portal Jurnal">
+
+  <!-- TOP BAR: ISSN & Demo Status -->
+  <div class="bg-cms-secondary text-sky-100 text-[11px] border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="font-semibold" data-cms-text="institution_name">Universitas Indraprasta PGRI (UNINDRA)</span>
+        <span class="hidden sm:inline opacity-40">|</span>
+        <span data-cms-text="issn_online">2988-XXXX (E-ISSN)</span>
+        <span class="hidden sm:inline opacity-40">&bull;</span>
+        <span data-cms-text="issn_print">2988-YYYY (P-ISSN)</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="demo-mode-indicator" class="hidden px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/40 font-bold">
+          Mode Demo Lokal (Siap Dihubungkan ke GAS)
+        </span>
+        <button type="button" data-open-help class="underline hover:text-white font-semibold">Pusat Bantuan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVBAR UTAMA -->
+  <header class="sticky top-0 z-40 bg-cms-secondary/95 backdrop-blur border-b border-white/15 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <a href="index.html" class="flex items-center gap-3 min-w-0">
+        <img data-cms-logo src="assets/img/logo-unindra-default.svg" alt="Logo UNINDRA" class="w-10 h-10 sm:w-12 sm:h-12 object-contain rounded-lg bg-white/10 p-1 shrink-0" />
+        <div class="min-w-0">
+          <div class="text-sm sm:text-base font-extrabold text-white truncate" data-cms-text="site_name">Jurnal Sistem Informasi UNINDRA</div>
+          <div class="text-[11px] text-sky-200 truncate" data-cms-text="department_name">Program Studi Sistem Informasi - FTIK</div>
+        </div>
+      </a>
+
+      <!-- Desktop Menu -->
+      <nav class="hidden lg:flex items-center gap-6 text-xs font-semibold text-sky-100">
+        <a href="#current-issue" class="hover:text-white transition">Current Issue</a>
+        <a href="#articles-section" class="hover:text-white transition">Artikel</a>
+        <a href="#archives-section" class="hover:text-white transition">Archives</a>
+        <a href="#focus-scope" class="hover:text-white transition">Focus &amp; Scope</a>
+        <a href="#editorial-section" class="hover:text-white transition">Editorial Team</a>
+        <a href="#guidelines-section" class="hover:text-white transition">Guidelines</a>
+      </nav>
+
+      <!-- Desktop Auth Actions -->
+      <div id="navbar-auth-actions" class="hidden sm:flex items-center gap-2 shrink-0"></div>
+
+      <!-- Mobile Hamburger -->
+      <button type="button" id="btn-mobile-menu" class="lg:hidden p-2 rounded-lg text-white hover:bg-white/10" aria-label="Buka menu navigasi">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-nav-drawer" class="hidden lg:hidden bg-cms-secondary border-t border-white/15 px-4 py-4 space-y-3">
+      <div class="grid grid-cols-2 gap-2 text-xs font-semibold text-sky-100">
+        <a href="#current-issue" class="p-2 rounded-lg hover:bg-white/10">Current Issue</a>
+        <a href="#articles-section" class="p-2 rounded-lg hover:bg-white/10">Artikel</a>
+        <a href="#archives-section" class="p-2 rounded-lg hover:bg-white/10">Archives</a>
+        <a href="#focus-scope" class="p-2 rounded-lg hover:bg-white/10">Focus &amp; Scope</a>
+        <a href="#editorial-section" class="p-2 rounded-lg hover:bg-white/10">Editorial Team</a>
+        <a href="#guidelines-section" class="p-2 rounded-lg hover:bg-white/10">Author Guidelines</a>
+      </div>
+      <div id="mobile-auth-actions" class="flex flex-wrap gap-2 pt-2 border-t border-white/15"></div>
+    </div>
+  </header>
+
+  <!-- HERO SECTION KHAS UNINDRA -->
+  <section class="hero-unindra text-white relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-8 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-sky-100">
+            <span class="w-2 h-2 rounded-full bg-cms-accent"></span>
+            <span data-cms-text="site_tagline">Open Journal Systems Terakreditasi - Program Studi Sistem Informasi</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight" data-cms-text="site_name">
+            Jurnal Sistem Informasi UNINDRA (JSI-UNINDRA)
+          </h1>
+
+          <p class="text-sm sm:text-base text-sky-100 max-w-2xl leading-relaxed">
+            Wadah publikasi riset ilmiah bereputasi yang menerapkan sistem <strong>Double-Blind Peer Review</strong>, penerbitan <strong>LoA Otomatis</strong>, dan indeksasi standar <strong>Google Scholar &amp; SINTA/ARJUNA</strong>.
+          </p>
+
+          <!-- Search Bar -->
+          <form id="public-search-form" class="flex flex-col sm:flex-row gap-2.5 max-w-2xl pt-1">
+            <input
+              type="search"
+              id="public-search-input"
+              placeholder="Cari artikel berdasarkan judul, penulis, atau kata kunci (misal: COBIT, TOGAF)..."
+              class="flex-1 px-4 py-3 rounded-xl text-sm text-slate-900 bg-white shadow-lg focus:outline-none focus:ring-4 focus:ring-[var(--cms-accent)]/40"
+            />
+            <button type="submit" class="px-6 py-3 rounded-xl text-sm font-bold btn-accent-cms shadow-lg shrink-0">
+              Cari Artikel
+            </button>
+          </form>
+
+          <!-- CTA Buttons -->
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button type="button" data-cta-submit class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold btn-accent-cms">
+              Submit Naskah Sekarang →
+            </button>
+            <a data-cms-template-link href="#" target="_blank" rel="noopener" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/25 text-white transition">
+              Download Template Jurnal (.docx)
+            </a>
+            <button type="button" data-open-help class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-sky-100 hover:text-white underline">
+              Cara Submit (Ramah Pemula)
+            </button>
+          </div>
+        </div>
+
+        <!-- Ringkasan Statistik & Identitas -->
+        <div class="lg:col-span-4">
+          <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center gap-3.5">
+              <img data-cms-logo src="assets/img/logo-unindra-default.svg" alt="Logo" class="w-14 h-14 object-contain bg-white rounded-xl p-1.5" />
+              <div>
+                <div class="text-xs uppercase tracking-wider text-sky-200 font-bold">Open Access Journal</div>
+                <div class="text-sm font-extrabold text-white">Lisensi CC BY-SA 4.0</div>
+                <div class="text-[11px] text-amber-200 font-semibold">Target Akreditasi SINTA / ARJUNA</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="bg-white/10 rounded-xl p-3">
+                <div id="hero-stat-articles" class="text-2xl font-extrabold text-cms-accent">0</div>
+                <div class="text-[11px] text-sky-100">Artikel</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3">
+                <div id="hero-stat-issues" class="text-2xl font-extrabold text-cms-accent">0</div>
+                <div class="text-[11px] text-sky-100">Edisi</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3">
+                <div id="hero-stat-team" class="text-2xl font-extrabold text-cms-accent">0</div>
+                <div class="text-[11px] text-sky-100">Tim Redaksi</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-14">
+
+    <!-- 1. CURRENT ISSUE BANNER -->
+    <section id="current-issue">
+      <div id="current-issue-banner"></div>
+    </section>
+
+    <!-- 2. DAFTAR ARTIKEL TERPUBLIKASI -->
+    <section id="articles-section" class="space-y-5">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-extrabold text-cms-secondary">Artikel Terpublikasi</h2>
+          <p id="articles-count-label" class="text-xs text-slate-500 mt-0.5">Memuat daftar artikel...</p>
+        </div>
+        <button type="button" id="btn-reset-filter" class="hidden px-3.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-100">
+          Reset Filter
+        </button>
+      </div>
+      <div id="articles-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- 3. ARCHIVES (ARSIP PER VOLUME/NOMOR) -->
+    <section id="archives-section" class="space-y-5">
+      <div>
+        <h2 class="text-2xl font-extrabold text-cms-secondary">Arsip Edisi (Archives)</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Telusuri seluruh Volume dan Nomor yang telah diterbitkan.</p>
+      </div>
+      <div id="archives-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- 4. FOCUS & SCOPE + AUTHOR GUIDELINES -->
+    <section id="focus-scope" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-6 academic-card p-6 sm:p-7 space-y-3">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-cms-primary-soft text-cms-secondary">Focus &amp; Scope</span>
+        <h2 class="text-xl font-extrabold text-cms-secondary">Ruang Lingkup Keilmuan</h2>
+        <p class="text-sm text-slate-600 leading-relaxed" data-cms-text="focus_scope">
+          Sistem Informasi Manajemen, Rekayasa Perangkat Lunak, Data Science &amp; Business Intelligence, Audit &amp; Tata Kelola TI (COBIT/ITIL), E-Government, Enterprise Architecture, UI/UX, serta Kecerdasan Buatan Terapan.
+        </p>
+        <div class="pt-2 grid grid-cols-2 gap-2.5 text-xs text-slate-700">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold">✓ Frekuensi: 2x / Tahun (April &amp; Oktober)</div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold">✓ Sistem Review: Double-Blind Peer Review</div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold">✓ Batas Plagiasi: Maksimal 20%</div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold">✓ Akses Terbuka: Open Access (Gratis Baca)</div>
+        </div>
+      </div>
+
+      <div id="guidelines-section" class="lg:col-span-6 academic-card p-6 sm:p-7 space-y-4">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900">Author Guidelines</span>
+        <h2 class="text-xl font-extrabold text-cms-secondary">Panduan Penulis &amp; Template Jurnal</h2>
+        <ol class="list-decimal list-inside space-y-2 text-sm text-slate-600">
+          <li>Naskah asli hasil penelitian atau kajian mendalam bidang Sistem Informasi, ditulis dalam Bahasa Indonesia atau Bahasa Inggris (6–14 halaman).</li>
+          <li>Wajib menggunakan <strong>Template Resmi Jurnal</strong> serta menyertakan sitasi bergaya APA/IEEE (disarankan memakai Mendeley/Zotero).</li>
+          <li>Kirim naskah secara daring melalui menu <strong>Submit Naskah (3 Langkah)</strong> di Dashboard Penulis.</li>
+          <li>Setelah dinyatakan <em>Accepted</em>, Penulis dapat langsung mengunduh <strong>LoA resmi (PDF)</strong> secara otomatis.</li>
+        </ol>
+        <div class="flex flex-wrap gap-3 pt-1">
+          <a data-cms-template-link href="#" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl text-xs font-bold btn-accent-cms">
+            Download Template (.docx)
+          </a>
+          <button type="button" data-cta-submit class="px-4 py-2.5 rounded-xl text-xs font-bold btn-primary-cms">
+            Kirim Naskah Sekarang
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. EDITORIAL TEAM -->
+    <section id="editorial-section" class="space-y-5">
+      <div>
+        <h2 class="text-2xl font-extrabold text-cms-secondary">Dewan Redaksi &amp; Mitra Bestari (Editorial Team)</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Tim pengelola jurnal Program Studi Sistem Informasi dan reviewer akademisi.</p>
+      </div>
+      <div id="editorial-team-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-cms-secondary text-sky-100 mt-14 border-t-4 border-cms-accent">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 md:grid-cols-12 gap-8">
+      <div class="md:col-span-5 space-y-3">
+        <div class="flex items-center gap-3">
+          <img data-cms-logo src="assets/img/logo-unindra-default.svg" alt="Logo" class="w-12 h-12 object-contain bg-white rounded-xl p-1" />
+          <div>
+            <div class="font-extrabold text-white text-sm" data-cms-text="site_name">Jurnal Sistem Informasi UNINDRA</div>
+            <div class="text-xs text-sky-200" data-cms-text="institution_name">Universitas Indraprasta PGRI (UNINDRA)</div>
+          </div>
+        </div>
+        <p class="text-xs text-sky-200/90 leading-relaxed" data-cms-text="editorial_address">
+          Jl. Raya Tengah No. 80, Gedong, Pasar Rebo, Jakarta Timur 13760, DKI Jakarta
+        </p>
+        <div class="text-xs">
+          Email Redaksi: <a data-cms-email-link href="mailto:jurnal.si@unindra.ac.id" class="font-bold text-cms-accent underline">jurnal.si@unindra.ac.id</a>
+        </div>
+      </div>
+
+      <div class="md:col-span-3 space-y-2 text-xs">
+        <div class="font-bold text-white uppercase tracking-wider mb-2">Navigasi Cepat</div>
+        <div><a href="#current-issue" class="hover:text-white">Current Issue</a></div>
+        <div><a href="#archives-section" class="hover:text-white">Arsip Edisi</a></div>
+        <div><a href="#editorial-section" class="hover:text-white">Dewan Redaksi</a></div>
+        <div><button type="button" data-open-help class="hover:text-white underline">Pusat Bantuan &amp; FAQ</button></div>
+      </div>
+
+      <div class="md:col-span-4 space-y-2 text-xs">
+        <div class="font-bold text-white uppercase tracking-wider mb-2">Identitas Terbitan</div>
+        <div data-cms-text="issn_online">2988-XXXX (E-ISSN)</div>
+        <div data-cms-text="issn_print">2988-YYYY (P-ISSN)</div>
+        <div class="pt-2">
+          <button type="button" data-open-auth="login" class="px-4 py-2 rounded-xl text-xs font-bold btn-accent-cms">Login Pengelola / Penulis</button>
+        </div>
+      </div>
+    </div>
+    <div class="border-t border-white/10 py-4 text-center text-[11px] text-sky-200/80 px-4" data-cms-text="footer_text">
+      © 2026 Program Studi Sistem Informasi Universitas Indraprasta PGRI (UNINDRA).
+    </div>
+  </footer>
+
+  <script type="module" src="assets/js/controllers/PublicController.js"></script>
+</body>
+</html>

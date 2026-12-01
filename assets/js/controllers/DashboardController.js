@@ -1,0 +1,962 @@
+import { APP_CONFIG, ROLE_LABELS, SUBMISSION_STATUS, REVIEW_RECOMMENDATIONS, ADMIN_ROLES, EDITORIAL_ROLES } from '../config.js';
+import { ApiService } from '../models/ApiService.js';
+import { AuthModel } from '../models/AuthModel.js';
+import { CmsModel } from '../models/CmsModel.js';
+import { JournalModel } from '../models/JournalModel.js';
+import { UiComponents } from '../views/UiComponents.js';
+import { DashboardView } from '../views/DashboardView.js';
+import { PdfGeneratorView } from '../views/PdfGeneratorView.js';
+import { GuidedTourView } from '../views/GuidedTourView.js';
+import { HelpCenterView } from '../views/HelpCenterView.js';
+
+/**
+ * Controller Utama Dashboard RBAC (dashboard.html)
+ */
+class DashboardController {
+  constructor() {
+    this.data = null;
+    this.activeTab = 'overview';
+    this.wizardUploadedUrl = '';
+  }
+
+  async init() {
+    // Auth Guard
+    if (!AuthModel.isAuthenticated()) {
+      window.location.href = 'index.html?login=1';
+      return;
+    }
+
+    // Terapkan cache CMS langsung
+    CmsModel.applyThemeToDOM(CmsModel.getCachedConfig());
+
+    // Tampilkan badge Demo Mode jika belum connect GAS
+    const demoBadge = document.getElementById('dashboard-demo-badge');
+    if (demoBadge) demoBadge.classList.toggle('hidden', !ApiService.isDemoMode());
+
+    // Cek hash tab awal (misal dashboard.html#author-submit)
+    const hashTab = window.location.hash.replace('#', '');
+    if (hashTab) this.activeTab = hashTab;
+
+    this.bindGlobalEvents();
+    await this.loadDashboardData(true);
+  }
+
+  async loadDashboardData(isFirstLoad = false) {
+    UiComponents.setLoading(true, 'Memuat data dashboard...');
+    try {
+      this.data = await JournalModel.getDashboardData();
+      AuthModel.updateStoredUser(this.data.user);
+      CmsModel.saveCache(this.data.config);
+      CmsModel.applyThemeToDOM(this.data.config);
+
+      // Validasi apakah tab aktif valid untuk role user saat ini
+      const allowedTabs = DashboardView.getNavigationItems(this.data.user).map((i) => i.id);
+      if (!allowedTabs.includes(this.activeTab)) {
+        this.activeTab = 'overview';
+      }
+
+      this.renderActiveView();
+
+      if (isFirstLoad) {
+        GuidedTourView.startIfFirstTime(this.data.user);
+      }
+    } catch (err) {
+      UiComponents.showToast(err.message || 'Sesi berakhir. Silakan login kembali.', 'error');
+      if (String(err.message || '').toLowerCase().includes('sesi')) {
+        AuthModel.clearSession();
+        setTimeout(() => {
+          window.location.href = 'index.html?login=1';
+        }, 900);
+      }
+    } finally {
+      UiComponents.setLoading(false);
+    }
+  }
+
+  renderActiveView() {
+    if (!this.data) return;
+    DashboardView.renderSidebar(this.data.user, this.activeTab);
+
+    const contentEl = document.getElementById('dashboard-content');
+    if (!contentEl) return;
+
+    switch (this.activeTab) {
+      case 'overview':
+        contentEl.innerHTML = DashboardView.renderOverview(this.data);
+        break;
+      case 'author-submit':
+        contentEl.innerHTML = DashboardView.renderAuthorSubmitWizard(this.data.config);
+        this.bindSubmissionWizard();
+        break;
+      case 'author-submissions':
+        contentEl.innerHTML = DashboardView.renderAuthorSubmissions(this.data);
+        break;
+      case 'reviewer-queue':
+        contentEl.innerHTML = DashboardView.renderReviewerQueue(this.data);
+        break;
+      case 'editorial-submissions':
+        contentEl.innerHTML = DashboardView.renderEditorialSubmissions(this.data);
+        this.bindEditorialFilter();
+        break;
+      case 'editorial-issues':
+        contentEl.innerHTML = DashboardView.renderEditorialIssues(this.data);
+        break;
+      case 'admin-users':
+        contentEl.innerHTML = DashboardView.renderAdminUsers(this.data);
+        break;
+      case 'admin-cms':
+        contentEl.innerHTML = DashboardView.renderAdminCms(this.data);
+        this.bindCmsEditor();
+        break;
+      case 'profile':
+        contentEl.innerHTML = DashboardView.renderProfile(this.data.user);
+        this.bindProfileForm();
+        break;
+      default:
+        contentEl.innerHTML = DashboardView.renderOverview(this.data);
+    }
+
+    // Tutup sidebar mobile jika terbuka
+    this.toggleMobileSidebar(false);
+  }
+
+  switchTab(tabId) {
+    this.activeTab = tabId;
+    window.history.replaceState(null, '', `#${tabId}`);
+    this.renderActiveView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  toggleMobileSidebar(open) {
+    const sidebar = document.getElementById('dashboard-sidebar');
+    const backdrop = document.getElementById('sidebar-mobile-backdrop');
+    if (!sidebar || !backdrop) return;
+    if (open) {
+      sidebar.classList.remove('-translate-x-full');
+      backdrop.classList.remove('hidden');
+    } else {
+      sidebar.classList.add('-translate-x-full');
+      backdrop.classList.add('hidden');
+    }
+  }
+
+  // ==========================================================================
+  // AUTHOR: 3-STEP SUBMISSION WIZARD LOGIC
+  // ==========================================================================
+  bindSubmissionWizard() {
+    const form = document.getElementById('form-submission-wizard');
+    if (!form) return;
+
+    const setStep = (stepNum) => {
+      form.querySelectorAll('[data-wizard-panel]').forEach((p) => {
+        p.classList.toggle('hidden', Number(p.dataset.wizardPanel) !== stepNum);
+      });
+      document.querySelectorAll('.wizard-ind').forEach((ind) => {
+        const idx = Number(ind.dataset.wstep);
+        const active = idx === stepNum;
+        const done = idx < stepNum;
+        ind.className = `wizard-ind p-3 rounded-xl text-center transition ${
+          active
+            ? 'border-2 border-cms-secondary bg-cms-primary-soft'
+            : done
+            ? 'border border-emerald-300 bg-emerald-50'
+            : 'border border-slate-200 bg-slate-50'
+        }`;
+      });
+    };
+
+    const fileInput = document.getElementById('wizard-file-input');
+    const fileUrlInput = document.getElementById('wizard-file-url');
+    const fileStatus = document.getElementById('wizard-file-status');
+
+    fileInput?.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      UiComponents.setLoading(true, `Mengunggah ${file.name} ke Google Drive...`);
+      try {
+        const uploaded = await JournalModel.uploadFile(file, 'manuscripts');
+        this.wizardUploadedUrl = uploaded.url;
+        if (fileUrlInput) fileUrlInput.value = uploaded.url;
+        if (fileStatus) {
+          fileStatus.innerHTML = `<span class="text-emerald-700">✓ Berhasil diunggah: ${UiComponents.escapeHtml(file.name)}</span>`;
+        }
+        UiComponents.showToast('File naskah berhasil diunggah ke Google Drive!', 'success');
+      } catch (err) {
+        UiComponents.showToast(err.message, 'error');
+      } finally {
+        UiComponents.setLoading(false);
+      }
+    });
+
+    document.getElementById('wizard-next-1')?.addEventListener('click', () => {
+      const title = form.querySelector('[name="title"]').value.trim();
+      const abs = form.querySelector('[name="abstract"]').value.trim();
+      const kw = form.querySelector('[name="keywords"]').value.trim();
+      if (!title || !abs || !kw) {
+        UiComponents.showToast('Mohon lengkapi Judul, Abstrak, dan Kata Kunci terlebih dahulu.', 'warning');
+        return;
+      }
+      setStep(2);
+    });
+
+    document.getElementById('wizard-back-2')?.addEventListener('click', () => setStep(1));
+    document.getElementById('wizard-next-2')?.addEventListener('click', () => {
+      const title = form.querySelector('[name="title"]').value.trim();
+      const abs = form.querySelector('[name="abstract"]').value.trim();
+      const kw = form.querySelector('[name="keywords"]').value.trim();
+      const url = form.querySelector('[name="file_manuscript_url"]').value.trim();
+
+      const summary = document.getElementById('wizard-summary-box');
+      if (summary) {
+        summary.innerHTML = `
+          <div><span class="text-xs font-bold text-slate-500">Judul:</span><div class="font-bold text-cms-secondary">${UiComponents.escapeHtml(title)}</div></div>
+          <div><span class="text-xs font-bold text-slate-500">Kata Kunci:</span><div class="text-xs text-slate-700">${UiComponents.escapeHtml(kw)}</div></div>
+          <div><span class="text-xs font-bold text-slate-500">Abstrak:</span><div class="text-xs text-slate-600 line-clamp-3">${UiComponents.escapeHtml(abs)}</div></div>
+          <div><span class="text-xs font-bold text-slate-500">File Naskah:</span><div class="text-xs font-mono text-emerald-700 break-all">${url ? UiComponents.escapeHtml(url) : 'Belum ada file diunggah (masih bisa dilengkapi saat revisi)'}</div></div>
+        `;
+      }
+      setStep(3);
+    });
+    document.getElementById('wizard-back-3')?.addEventListener('click', () => setStep(2));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      UiComponents.setLoading(true, 'Mengirim naskah ke redaksi...');
+      try {
+        await JournalModel.createSubmission({
+          title: fd.get('title'),
+          abstract: fd.get('abstract'),
+          keywords: fd.get('keywords'),
+          file_manuscript_url: fd.get('file_manuscript_url') || this.wizardUploadedUrl
+        });
+        this.wizardUploadedUrl = '';
+        UiComponents.showToast('Selamat! Naskah berhasil disubmit ke Redaksi.', 'success');
+        this.activeTab = 'author-submissions';
+        await this.loadDashboardData();
+      } catch (err) {
+        UiComponents.showToast(err.message, 'error');
+      } finally {
+        UiComponents.setLoading(false);
+      }
+    });
+  }
+
+  // ==========================================================================
+  // AUTHOR: REVISION MODAL
+  // ==========================================================================
+  openRevisionModal(submissionId) {
+    const sub = this.data.submissions.find((s) => s.id === submissionId);
+    if (!sub) return;
+
+    UiComponents.openModal({
+      title: `Unggah Revisi Naskah (${sub.id})`,
+      bodyHtml: `
+        <form id="form-submit-revision" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Judul Artikel</label>
+            <input type="text" name="title" value="${UiComponents.escapeHtml(sub.title)}" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Abstrak Terbaru</label>
+            <textarea name="abstract" rows="4" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">${UiComponents.escapeHtml(sub.abstract)}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Upload File Revisi (.docx / .pdf)</label>
+            <input type="file" id="rev-file-input" accept=".doc,.docx,.pdf" class="w-full text-xs border border-slate-300 rounded-xl p-2 bg-slate-50" />
+            <input type="url" name="file_manuscript_url" id="rev-file-url" value="${UiComponents.escapeHtml(sub.file_manuscript_url || '')}" placeholder="Atau tempel URL Google Drive revisi" class="w-full mt-2 px-3.5 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancel-rev-btn" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700">Batal</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold btn-accent-cms">Kirim Revisi ke Redaksi</button>
+          </div>
+        </form>
+      `,
+      onMount: (root) => {
+        root.querySelector('#cancel-rev-btn').addEventListener('click', () => UiComponents.closeModal());
+        root.querySelector('#rev-file-input').addEventListener('change', async (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          UiComponents.setLoading(true, 'Mengunggah file revisi...');
+          try {
+            const up = await JournalModel.uploadFile(f, 'manuscripts');
+            root.querySelector('#rev-file-url').value = up.url;
+            UiComponents.showToast('File revisi terunggah!', 'success');
+          } catch (err) {
+            UiComponents.showToast(err.message, 'error');
+          } finally {
+            UiComponents.setLoading(false);
+          }
+        });
+
+        root.querySelector('#form-submit-revision').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          UiComponents.setLoading(true, 'Menyimpan revisi...');
+          try {
+            await JournalModel.submitRevision({
+              id: sub.id,
+              title: fd.get('title'),
+              abstract: fd.get('abstract'),
+              file_manuscript_url: fd.get('file_manuscript_url')
+            });
+            UiComponents.closeModal();
+            UiComponents.showToast('Revisi naskah berhasil dikirim!', 'success');
+            await this.loadDashboardData();
+          } catch (err) {
+            UiComponents.showToast(err.message, 'error');
+          } finally {
+            UiComponents.setLoading(false);
+          }
+        });
+      }
+    });
+  }
+
+  // ==========================================================================
+  // REVIEWER: DOUBLE-BLIND EVALUATION MODAL
+  // ==========================================================================
+  openReviewFormModal(reviewId) {
+    const rev = this.data.reviews.find((r) => r.id === reviewId);
+    if (!rev) return;
+
+    UiComponents.openModal({
+      title: `Formulir Penilaian Double-Blind (${rev.id})`,
+      size: 'max-w-2xl',
+      bodyHtml: `
+        <form id="form-submit-review" class="space-y-4">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+            <div class="font-bold text-cms-secondary">${UiComponents.escapeHtml(rev.manuscript_title)}</div>
+            <div class="text-slate-500 mt-0.5">Penulis disembunyikan (Double-Blind Peer Review)</div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Rekomendasi Keputusan *</label>
+            <select name="recommendation" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="">-- Pilih Rekomendasi --</option>
+              ${Object.entries(REVIEW_RECOMMENDATIONS)
+                .map(
+                  ([k, v]) =>
+                    `<option value="${k}" ${rev.recommendation === k ? 'selected' : ''}>${v.label}</option>`
+                )
+                .join('')}
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Konstruktif untuk Penulis (Terlihat oleh Penulis tanpa nama Anda) *</label>
+            <textarea name="comments_to_author" rows="4" required placeholder="Berikan masukan terkait kebaruan, metodologi, analisis hasil, dan tata tulis..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">${UiComponents.escapeHtml(rev.comments_to_author || '')}</textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Rahasia untuk Editor (Opsional)</label>
+            <textarea name="comments_to_editor" rows="2" placeholder="Catatan khusus yang hanya dibaca oleh Kaprodi/Sekprodi/Editor..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">${UiComponents.escapeHtml(rev.comments_to_editor || '')}</textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Unggah File Naskah Berkomentar / Track Changes (Opsional)</label>
+            <input type="file" id="review-attach-input" accept=".doc,.docx,.pdf" class="w-full text-xs border border-slate-300 rounded-xl p-2 bg-slate-50" />
+            <input type="hidden" name="review_file_url" id="review-attach-url" value="${UiComponents.escapeHtml(rev.review_file_url || '')}" />
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancel-review-btn" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700">Batal</button>
+            <button type="submit" class="px-6 py-2 rounded-xl text-xs font-bold btn-accent-cms">Kirim Hasil Review</button>
+          </div>
+        </form>
+      `,
+      onMount: (root) => {
+        root.querySelector('#cancel-review-btn').addEventListener('click', () => UiComponents.closeModal());
+        root.querySelector('#review-attach-input').addEventListener('change', async (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          UiComponents.setLoading(true, 'Mengunggah lampiran review...');
+          try {
+            const up = await JournalModel.uploadFile(f, 'reviews');
+            root.querySelector('#review-attach-url').value = up.url;
+            UiComponents.showToast('Lampiran review terunggah!', 'success');
+          } catch (err) {
+            UiComponents.showToast(err.message, 'error');
+          } finally {
+            UiComponents.setLoading(false);
+          }
+        });
+
+        root.querySelector('#form-submit-review').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          UiComponents.setLoading(true, 'Menyimpan hasil penilaian...');
+          try {
+            await JournalModel.submitReview({
+              id: rev.id,
+              recommendation: fd.get('recommendation'),
+              comments_to_author: fd.get('comments_to_author'),
+              comments_to_editor: fd.get('comments_to_editor'),
+              review_file_url: fd.get('review_file_url')
+            });
+            UiComponents.closeModal();
+            UiComponents.showToast('Hasil review berhasil dikirim! E-Sertifikat kini tersedia.', 'success');
+            await this.loadDashboardData();
+          } catch (err) {
+            UiComponents.showToast(err.message, 'error');
+          } finally {
+            UiComponents.setLoading(false);
+          }
+        });
+      }
+    });
+  }
+
+  // ==========================================================================
+  // EDITORIAL: FILTER, MANAGE SUBMISSION, ASSIGN REVIEWER, ISSUES
+  // ==========================================================================
+  bindEditorialFilter() {
+    const select = document.getElementById('editorial-status-filter');
+    const tbody = document.getElementById('editorial-table-body');
+    if (!select || !tbody) return;
+    select.addEventListener('change', () => {
+      const val = select.value;
+      const filtered = val
+        ? this.data.submissions.filter((s) => s.status === val)
+        : this.data.submissions;
+      tbody.innerHTML = DashboardView.renderEditorialRows(filtered);
+    });
+  }
+
+  openEditorialManageModal(submissionId) {
+    const sub = this.data.submissions.find((s) => s.id === submissionId);
+    if (!sub) return;
+
+    const issueOptions = (this.data.issues || [])
+      .map(
+        (i) =>
+          `<option value="${UiComponents.escapeHtml(i.id)}" ${sub.issue_id === i.id ? 'selected' : ''}>Vol. ${UiComponents.escapeHtml(i.volume)} No. ${UiComponents.escapeHtml(i.number)} (${UiComponents.escapeHtml(i.year)}) [${i.status}]</option>`
+      )
+      .join('');
+
+    const reviewsSummary = (sub.reviews || []).length
+      ? sub.reviews
+          .map(
+            (r) => `
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+            <div class="flex justify-between font-bold">
+              <span>${UiComponents.escapeHtml(r.reviewer_name)}</span>
+              ${UiComponents.renderRecommendationBadge(r.recommendation)}
+            </div>
+            ${r.comments_to_editor ? `<div class="text-slate-600 mt-1"><strong>Untuk Editor:</strong> ${UiComponents.escapeHtml(r.comments_to_editor)}</div>` : ''}
+            ${r.comments_to_author ? `<div class="text-slate-600 mt-0.5"><strong>Untuk Penulis:</strong> ${UiComponents.escapeHtml(r.comments_to_author)}</div>` : ''}
+          </div>`
+          )
+          .join('')
+      : '<p class="text-xs text-slate-400">Belum ada hasil review.</p>';
+
+    UiComponents.openModal({
+      title: `Keputusan Editorial & Publikasi (${sub.id})`,
+      size: 'max-w-2xl',
+      bodyHtml: `
+        <form id="form-editorial-update" class="space-y-4">
+          <div class="p-3.5 rounded-xl bg-cms-primary-soft border border-cms-primary/50 text-xs space-y-1">
+            <div class="font-bold text-cms-secondary text-sm">${UiComponents.escapeHtml(sub.title)}</div>
+            <div>Penulis: <strong>${UiComponents.escapeHtml(sub.author_name)}</strong> (${UiComponents.escapeHtml(sub.author_email || '-')})</div>
+            ${sub.file_manuscript_url ? `<div><a href="${UiComponents.escapeHtml(sub.file_manuscript_url)}" target="_blank" class="underline font-bold text-cms-secondary">Buka File Naskah Penulis ↗</a></div>` : ''}
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold text-slate-700">Ringkasan Penilaian Reviewer:</div>
+            ${reviewsSummary}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Status Keputusan Editorial</label>
+              <select name="status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white font-semibold">
+                ${Object.entries(SUBMISSION_STATUS)
+                  .map(([k, v]) => `<option value="${k}" ${sub.status === k ? 'selected' : ''}>${v.label}</option>`)
+                  .join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Skor Plagiasi Turnitin (%)</label>
+              <input type="number" name="plagiarism_score" min="0" max="100" value="${UiComponents.escapeHtml(sub.plagiarism_score || '')}" placeholder="misal: 12" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Terbitkan pada Volume / Issue</label>
+              <select name="issue_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                <option value="">-- Belum Ditempatkan --</option>
+                ${issueOptions}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Halaman (Pages)</label>
+              <input type="text" name="pages" value="${UiComponents.escapeHtml(sub.pages || '')}" placeholder="1-12" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">DOI (otomatis dibuat saat Published jika kosong)</label>
+            <input type="text" name="doi" value="${UiComponents.escapeHtml(sub.doi || '')}" placeholder="10.30998/jsi-unindra.v1i1.xxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">PDF Final Terpublikasi (Layout Jurnal)</label>
+            <input type="file" id="pub-pdf-input" accept=".pdf" class="w-full text-xs border border-slate-300 rounded-xl p-2 bg-slate-50" />
+            <input type="url" name="file_published_pdf_url" id="pub-pdf-url" value="${UiComponents.escapeHtml(sub.file_published_pdf_url || '')}" placeholder="URL PDF final di Google Drive" class="w-full mt-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancel-ed-btn" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700">Batal</button>
+            <button type="submit" class="px-6 py-2 rounded-xl text-xs font-bold btn-accent-cms">Simpan Keputusan</button>
+          </div>
+        </form>
+      `,
+      onMount: (root) => {
+        root.querySelector('#cancel-ed-btn').addEventListener('click', () => UiComponents.closeModal());
+        root.querySelector('#pub-pdf-input').addEventListener('change', async (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          UiComponents.setLoading(true, 'Mengunggah PDF publikasi ke Drive...');
+          try {
+            const up = await JournalModel.uploadFile(f, 'published_pdfs');
+            root.querySelector('#pub-pdf-url').value = up.url;
+            UiComponents.showToast('PDF publikasi berhasil diunggah!', 'success');
+          } catch (err) {
+            UiComponents.showToast(err.message, 'error');
+          } finally {
+            UiComponents.setLoading(false);
+          }
+        });
+
+        root.querySelector('#form-editorial-update').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          UiComponents.setLoading(true, 'Memperbarui status naskah...');
+          try {
+            await JournalModel.updateSubmission({
+              id: sub.id,
+              status: fd.get('status'),
+              plagiarism_score: fd.get('plagiarism_score'),
+              issue_id: fd.get('issue_id'),
+              pages: fd.get('pages'),
+              doi: fd.get('doi'),
+              file_published_pdf_url: fd.get('file_published_pdf_url')
+            });
+            UiComponents.closeModal();
+            UiComponents.showToast('Keputusan editorial berhasil disimpan!', 'success');
+            await this.loadDashboardData();
+          } catch (err) {
+            UiComponents.showToast(err.message, 'error');
+          } finally {
+            UiComponents.setLoading(false);
+          }
+        });
+      }
+    });
+  }
+
+  openAssignReviewerModal(submissionId) {
+    const sub = this.data.submissions.find((s) => s.id === submissionId);
+    if (!sub) return;
+    const reviewers = this.data.reviewers || [];
+
+    UiComponents.openModal({
+      title: 'Tugaskan Mitra Bestari (Double-Blind Reviewer)',
+      size: 'max-w-lg',
+      bodyHtml: `
+        <form id="form-assign-reviewer" class="space-y-4">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-cms-secondary">
+            ${UiComponents.escapeHtml(sub.title)}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Dosen / Reviewer</label>
+            <select name="reviewer_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="">-- Pilih Reviewer --</option>
+              ${reviewers
+                .map(
+                  (r) =>
+                    `<option value="${UiComponents.escapeHtml(r.id)}">${UiComponents.escapeHtml(r.full_name)} (${UiComponents.escapeHtml(ROLE_LABELS[r.role] || r.role)})</option>`
+                )
+                .join('')}
+            </select>
+            <p class="text-[11px] text-slate-500 mt-1">Status naskah akan otomatis berpindah ke <strong>Under Review</strong>.</p>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" id="cancel-assign-btn" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700">Batal</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold btn-accent-cms">Tugaskan Reviewer</button>
+          </div>
+        </form>
+      `,
+      onMount: (root) => {
+        root.querySelector('#cancel-assign-btn').addEventListener('click', () => UiComponents.closeModal());
+        root.querySelector('#form-assign-reviewer').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const revId = new FormData(e.target).get('reviewer_id');
+          UiComponents.setLoading(true, 'Menugaskan reviewer...');
+          try {
+            await JournalModel.assignReviewer(sub.id, revId);
+            UiComponents.closeModal();
+            UiComponents.showToast('Reviewer berhasil ditugaskan secara Double-Blind!', 'success');
+            await this.loadDashboardData();
+          } catch (err) {
+            UiComponents.showToast(err.message, 'error');
+          } finally {
+            UiComponents.setLoading(false);
+          }
+        });
+      }
+    });
+  }
+
+  openCreateIssueModal() {
+    UiComponents.openModal({
+      title: 'Buat Volume & Nomor Baru (Issue)',
+      size: 'max-w-lg',
+      bodyHtml: `
+        <form id="form-create-issue" class="space-y-4">
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Volume *</label>
+              <input type="number" name="volume" required min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nomor *</label>
+              <input type="number" name="number" required min="1" value="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tahun *</label>
+              <input type="number" name="year" required value="${new Date().getFullYear()}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tema / Judul Edisi *</label>
+            <input type="text" name="title" required placeholder="Contoh: Rekayasa Sistem Informasi & Data Science" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Status Awal</label>
+            <select name="status" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="draft">Draft (Belum tampil di publik)</option>
+              <option value="published">Published (Langsung tampil di Portal Publik)</option>
+            </select>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" id="cancel-iss-btn" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700">Batal</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold btn-accent-cms">Simpan Edisi</button>
+          </div>
+        </form>
+      `,
+      onMount: (root) => {
+        root.querySelector('#cancel-iss-btn').addEventListener('click', () => UiComponents.closeModal());
+        root.querySelector('#form-create-issue').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          UiComponents.setLoading(true, 'Membuat edisi baru...');
+          try {
+            await JournalModel.createIssue(Object.fromEntries(fd.entries()));
+            UiComponents.closeModal();
+            UiComponents.showToast('Edisi jurnal baru berhasil dibuat!', 'success');
+            await this.loadDashboardData();
+          } catch (err) {
+            UiComponents.showToast(err.message, 'error');
+          } finally {
+            UiComponents.setLoading(false);
+          }
+        });
+      }
+    });
+  }
+
+  // ==========================================================================
+  // ADMIN: USERS CRUD MODAL
+  // ==========================================================================
+  openUserFormModal(existingUser = null) {
+    const isEdit = Boolean(existingUser);
+    UiComponents.openModal({
+      title: isEdit ? `Edit Pengguna: ${existingUser.full_name}` : 'Tambah Anggota / Dosen / Reviewer Baru',
+      size: 'max-w-lg',
+      bodyHtml: `
+        <form id="form-admin-user" class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap & Gelar *</label>
+              <input type="text" name="full_name" required value="${UiComponents.escapeHtml(existingUser?.full_name || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Username *</label>
+              <input type="text" name="username" required ${isEdit ? 'disabled' : ''} value="${UiComponents.escapeHtml(existingUser?.username || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm ${isEdit ? 'bg-slate-100 text-slate-500' : ''}" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Email *</label>
+              <input type="email" name="email" required value="${UiComponents.escapeHtml(existingUser?.email || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">${isEdit ? 'Reset Password (Opsional)' : 'Password Default *'}</label>
+              <input type="password" name="${isEdit ? 'new_password' : 'password'}" ${isEdit ? '' : 'required value="UnindraSI2026!"'} placeholder="${isEdit ? 'Kosongkan jika tetap' : ''}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Peran (Role)</label>
+              <select name="role" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                ${Object.entries(ROLE_LABELS)
+                  .map(
+                    ([k, v]) =>
+                      `<option value="${k}" ${(existingUser?.role || 'reviewer') === k ? 'selected' : ''}>${v}</option>`
+                  )
+                  .join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Status Akun</label>
+              <select name="status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                <option value="active" ${(existingUser?.status || 'active') === 'active' ? 'selected' : ''}>Aktif</option>
+                <option value="inactive" ${existingUser?.status === 'inactive' ? 'selected' : ''}>Nonaktif</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Afiliasi</label>
+              <input type="text" name="affiliation" value="${UiComponents.escapeHtml(existingUser?.affiliation || 'Program Studi Sistem Informasi - UNINDRA')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">NIDN / ORCID</label>
+              <input type="text" name="nidn_or_orcid" value="${UiComponents.escapeHtml(existingUser?.nidn_or_orcid || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancel-usr-btn" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700">Batal</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold btn-accent-cms">${isEdit ? 'Simpan Perubahan' : 'Tambah Pengguna'}</button>
+          </div>
+        </form>
+      `,
+      onMount: (root) => {
+        root.querySelector('#cancel-usr-btn').addEventListener('click', () => UiComponents.closeModal());
+        root.querySelector('#form-admin-user').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const payload = Object.fromEntries(new FormData(e.target).entries());
+          UiComponents.setLoading(true, isEdit ? 'Memperbarui pengguna...' : 'Menambahkan pengguna...');
+          try {
+            if (isEdit) {
+              await JournalModel.updateUser({ ...payload, id: existingUser.id });
+              UiComponents.showToast('Data pengguna berhasil diperbarui!', 'success');
+            } else {
+              await JournalModel.createUser(payload);
+              UiComponents.showToast('Pengguna baru berhasil ditambahkan!', 'success');
+            }
+            UiComponents.closeModal();
+            await this.loadDashboardData();
+          } catch (err) {
+            UiComponents.showToast(err.message, 'error');
+          } finally {
+            UiComponents.setLoading(false);
+          }
+        });
+      }
+    });
+  }
+
+  // ==========================================================================
+  // ADMIN: WHITE-LABEL CMS LIVE PREVIEW & SAVE
+  // ==========================================================================
+  bindCmsEditor() {
+    const form = document.getElementById('form-cms-settings');
+    if (!form) return;
+
+    // Live color preview saat user menggeser color picker
+    form.querySelectorAll('.cms-color-picker').forEach((input) => {
+      input.addEventListener('input', () => {
+        const hexSpan = input.nextElementSibling;
+        if (hexSpan) hexSpan.textContent = input.value;
+        const previewCfg = Object.fromEntries(new FormData(form).entries());
+        CmsModel.applyThemeToDOM(previewCfg);
+      });
+    });
+
+    // Upload Logo ke Drive via GAS
+    const logoFileInput = document.getElementById('cms-logo-file-input');
+    const logoUrlInput = document.getElementById('cms-logo-url-input');
+    const logoPreview = document.getElementById('cms-logo-preview');
+
+    logoFileInput?.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      UiComponents.setLoading(true, 'Mengunggah logo baru...');
+      try {
+        const up = await JournalModel.uploadFile(file, 'cms_assets');
+        if (logoUrlInput) logoUrlInput.value = up.url;
+        if (logoPreview) logoPreview.src = up.url;
+        CmsModel.applyThemeToDOM({ ...this.data.config, logo_url: up.url });
+        UiComponents.showToast('Logo berhasil diunggah! Klik Simpan untuk menerapkan permanen.', 'success');
+      } catch (err) {
+        UiComponents.showToast(err.message, 'error');
+      } finally {
+        UiComponents.setLoading(false);
+      }
+    });
+
+    // Reset ke warna & identitas default UNINDRA
+    document.getElementById('btn-reset-unindra-theme')?.addEventListener('click', () => {
+      form.querySelector('[name="primary_color"]').value = APP_CONFIG.DEFAULT_CMS.primary_color;
+      form.querySelector('[name="secondary_color"]').value = APP_CONFIG.DEFAULT_CMS.secondary_color;
+      form.querySelector('[name="accent_color"]').value = APP_CONFIG.DEFAULT_CMS.accent_color;
+      form.querySelector('[name="logo_url"]').value = APP_CONFIG.DEFAULT_CMS.logo_url;
+      if (logoPreview) logoPreview.src = APP_CONFIG.DEFAULT_CMS.logo_url;
+      CmsModel.applyThemeToDOM(Object.fromEntries(new FormData(form).entries()));
+      UiComponents.showToast('Palet warna dikembalikan ke identitas default UNINDRA. Klik Simpan untuk menyimpan.', 'info');
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = Object.fromEntries(new FormData(form).entries());
+      UiComponents.setLoading(true, 'Menyimpan konfigurasi CMS White-Label...');
+      try {
+        const updated = await CmsModel.updateConfig(payload);
+        this.data.config = updated;
+        UiComponents.showToast('Tema & Pengaturan White-Label CMS berhasil disimpan!', 'success');
+      } catch (err) {
+        UiComponents.showToast(err.message, 'error');
+      } finally {
+        UiComponents.setLoading(false);
+      }
+    });
+  }
+
+  // ==========================================================================
+  // PROFILE FORM
+  // ==========================================================================
+  bindProfileForm() {
+    const form = document.getElementById('form-user-profile');
+    if (!form) return;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = Object.fromEntries(new FormData(form).entries());
+      UiComponents.setLoading(true, 'Menyimpan profil...');
+      try {
+        const res = await JournalModel.updateProfile(payload);
+        AuthModel.updateStoredUser(res.user);
+        this.data.user = res.user;
+        DashboardView.renderSidebar(this.data.user, this.activeTab);
+        UiComponents.showToast('Profil Anda berhasil diperbarui!', 'success');
+      } catch (err) {
+        UiComponents.showToast(err.message, 'error');
+      } finally {
+        UiComponents.setLoading(false);
+      }
+    });
+  }
+
+  // ==========================================================================
+  // GLOBAL EVENT DELEGATION
+  // ==========================================================================
+  bindGlobalEvents() {
+    document.getElementById('btn-toggle-sidebar')?.addEventListener('click', () => this.toggleMobileSidebar(true));
+    document.getElementById('sidebar-mobile-backdrop')?.addEventListener('click', () => this.toggleMobileSidebar(false));
+
+    document.getElementById('btn-open-help')?.addEventListener('click', () => {
+      HelpCenterView.open(this.data?.config || CmsModel.getCachedConfig());
+    });
+
+    document.getElementById('btn-start-tour')?.addEventListener('click', () => {
+      GuidedTourView.start(this.data?.user || AuthModel.getCurrentUser());
+    });
+
+    document.getElementById('btn-logout')?.addEventListener('click', () => {
+      AuthModel.clearSession();
+      window.location.href = 'index.html';
+    });
+
+    document.addEventListener('click', async (e) => {
+      const navBtn = e.target.closest('[data-nav-tab]');
+      if (navBtn) {
+        this.switchTab(navBtn.dataset.navTab);
+        return;
+      }
+
+      const quickNav = e.target.closest('[data-quick-nav]');
+      if (quickNav) {
+        this.switchTab(quickNav.dataset.quickNav);
+        return;
+      }
+
+      const revBtn = e.target.closest('[data-open-revision]');
+      if (revBtn) {
+        this.openRevisionModal(revBtn.dataset.openRevision);
+        return;
+      }
+
+      const loaBtn = e.target.closest('[data-download-loa]');
+      if (loaBtn) {
+        const sub = this.data?.submissions?.find((s) => s.id === loaBtn.dataset.downloadLoa);
+        if (sub) PdfGeneratorView.openLoAModal(sub, this.data.config);
+        return;
+      }
+
+      const reviewFormBtn = e.target.closest('[data-open-review-form]');
+      if (reviewFormBtn) {
+        this.openReviewFormModal(reviewFormBtn.dataset.openReviewForm);
+        return;
+      }
+
+      const certBtn = e.target.closest('[data-download-cert]');
+      if (certBtn) {
+        const rev = this.data?.reviews?.find((r) => r.id === certBtn.dataset.downloadCert);
+        if (rev) PdfGeneratorView.openReviewerCertificateModal(rev, this.data.user, this.data.config);
+        return;
+      }
+
+      const edManageBtn = e.target.closest('[data-open-editorial-manage]');
+      if (edManageBtn) {
+        this.openEditorialManageModal(edManageBtn.dataset.openEditorialManage);
+        return;
+      }
+
+      const assignBtn = e.target.closest('[data-open-assign-reviewer]');
+      if (assignBtn) {
+        this.openAssignReviewerModal(assignBtn.dataset.openAssignReviewer);
+        return;
+      }
+
+      if (e.target.closest('#btn-open-create-issue')) {
+        this.openCreateIssueModal();
+        return;
+      }
+
+      const toggleIssBtn = e.target.closest('[data-toggle-issue-status]');
+      if (toggleIssBtn) {
+        const id = toggleIssBtn.dataset.toggleIssueStatus;
+        const nextStatus = toggleIssBtn.dataset.currentStatus === 'published' ? 'draft' : 'published';
+        UiComponents.setLoading(true, 'Memperbarui status edisi...');
+        try {
+          await JournalModel.updateIssue({ id, status: nextStatus });
+          UiComponents.showToast(`Edisi berhasil diubah ke status ${nextStatus.toUpperCase()}.`, 'success');
+          await this.loadDashboardData();
+        } catch (err) {
+          UiComponents.showToast(err.message, 'error');
+        } finally {
+          UiComponents.setLoading(false);
+        }
+        return;
+      }
+
+      if (e.target.closest('#btn-open-create-user')) {
+        this.openUserFormModal(null);
+        return;
+      }
+
+      const editUserBtn = e.target.closest('[data-edit-user]');
+      if (editUserBtn) {
+        const u = this.data?.users?.find((x) => x.id === editUserBtn.dataset.editUser);
+        if (u) this.openUserFormModal(u);
+      }
+    });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const controller = new DashboardController();
+  controller.init();
+});

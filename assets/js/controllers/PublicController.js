@@ -1,0 +1,265 @@
+import { ApiService } from '../models/ApiService.js';
+import { AuthModel } from '../models/AuthModel.js';
+import { CmsModel } from '../models/CmsModel.js';
+import { JournalModel } from '../models/JournalModel.js';
+import { UiComponents } from '../views/UiComponents.js';
+import { PublicView } from '../views/PublicView.js';
+import { HelpCenterView } from '../views/HelpCenterView.js';
+
+/**
+ * Controller untuk Portal Publik OJS (index.html)
+ */
+class PublicController {
+  constructor() {
+    this.state = {
+      config: CmsModel.getCachedConfig(),
+      issues: [],
+      articles: [],
+      editorialTeam: [],
+      searchQuery: '',
+      selectedIssueId: ''
+    };
+  }
+
+  async init() {
+    // Terapkan cache tema lebih dulu agar tidak ada kedipan warna (FOUC)
+    CmsModel.applyThemeToDOM(this.state.config);
+    this.renderAuthButtons();
+    this.renderModeBanner();
+    this.bindEvents();
+
+    try {
+      const pubData = await JournalModel.getPublicData();
+      this.state.config = { ...this.state.config, ...(pubData.config || {}) };
+      this.state.issues = pubData.issues || [];
+      this.state.articles = pubData.articles || [];
+      this.state.editorialTeam = pubData.editorialTeam || [];
+
+      CmsModel.saveCache(this.state.config);
+      CmsModel.applyThemeToDOM(this.state.config);
+
+      this.renderAllSections();
+      this.handleUrlQueryParams();
+    } catch (err) {
+      UiComponents.showToast(err.message || 'Gagal memuat data jurnal.', 'error');
+    }
+  }
+
+  renderModeBanner() {
+    const badge = document.getElementById('demo-mode-indicator');
+    if (badge) {
+      badge.classList.toggle('hidden', !ApiService.isDemoMode());
+    }
+  }
+
+  renderAuthButtons() {
+    const user = AuthModel.getCurrentUser();
+    const isLoggedIn = AuthModel.isAuthenticated();
+    const container = document.getElementById('navbar-auth-actions');
+    const mobileContainer = document.getElementById('mobile-auth-actions');
+
+    const html = isLoggedIn
+      ? `
+        <a href="dashboard.html" class="px-4 py-2 rounded-xl text-xs font-bold btn-accent-cms shadow-sm">
+          Dashboard (${UiComponents.escapeHtml(user.full_name.split(' ')[0])})
+        </a>
+        <button type="button" data-action="logout" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition">
+          Keluar
+        </button>
+      `
+      : `
+        <button type="button" data-open-auth="login" class="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/25 transition">
+          Masuk
+        </button>
+        <button type="button" data-open-auth="register" class="px-4 py-2 rounded-xl text-xs font-bold btn-accent-cms shadow-sm">
+          Daftar / Submit
+        </button>
+      `;
+
+    if (container) container.innerHTML = html;
+    if (mobileContainer) mobileContainer.innerHTML = html;
+  }
+
+  renderAllSections() {
+    const latestIssue = this.state.issues[0] || null;
+    const latestCount = latestIssue
+      ? this.state.articles.filter((a) => a.issue_id === latestIssue.id).length
+      : 0;
+
+    // Update statistik hero
+    const statArt = document.getElementById('hero-stat-articles');
+    const statIss = document.getElementById('hero-stat-issues');
+    const statTeam = document.getElementById('hero-stat-team');
+    if (statArt) statArt.textContent = String(this.state.articles.length);
+    if (statIss) statIss.textContent = String(this.state.issues.length);
+    if (statTeam) statTeam.textContent = String(this.state.editorialTeam.length);
+
+    PublicView.renderCurrentIssueBanner(latestIssue, latestCount);
+    this.renderFilteredArticles();
+    PublicView.renderArchives(this.state.issues, this.state.articles);
+    PublicView.renderEditorialTeam(this.state.editorialTeam);
+  }
+
+  renderFilteredArticles() {
+    let list = [...this.state.articles];
+    let filterLabel = '';
+
+    if (this.state.selectedIssueId) {
+      const iss = this.state.issues.find((i) => i.id === this.state.selectedIssueId);
+      list = list.filter((a) => a.issue_id === this.state.selectedIssueId);
+      if (iss) filterLabel = `Vol. ${iss.volume} No. ${iss.number} (${iss.year})`;
+    }
+
+    if (this.state.searchQuery) {
+      const q = this.state.searchQuery.toLowerCase();
+      list = list.filter(
+        (a) =>
+          String(a.title || '').toLowerCase().includes(q) ||
+          String(a.author_name || '').toLowerCase().includes(q) ||
+          String(a.keywords || '').toLowerCase().includes(q) ||
+          String(a.abstract || '').toLowerCase().includes(q)
+      );
+      filterLabel = filterLabel ? `${filterLabel} • "${this.state.searchQuery}"` : `Kata kunci "${this.state.searchQuery}"`;
+    }
+
+    const resetBtn = document.getElementById('btn-reset-filter');
+    if (resetBtn) {
+      resetBtn.classList.toggle('hidden', !this.state.selectedIssueId && !this.state.searchQuery);
+    }
+
+    PublicView.renderArticlesList(list, filterLabel);
+  }
+
+  handleUrlQueryParams() {
+    const params = new URLSearchParams(window.location.search);
+    const articleId = params.get('article');
+    if (articleId) {
+      const found = this.state.articles.find((a) => a.id === articleId);
+      if (found) {
+        PublicView.openArticleDetailModal(found, this.state.config);
+      }
+    }
+    if (params.get('login') === '1' && !AuthModel.isAuthenticated()) {
+      this.openAuth('login');
+    }
+  }
+
+  openAuth(initialTab = 'login') {
+    PublicView.openAuthModal({
+      config: this.state.config,
+      initialTab,
+      isDemoMode: ApiService.isDemoMode(),
+      onLogin: async (username, password, remember) => {
+        UiComponents.setLoading(true, 'Memverifikasi akun...');
+        try {
+          await AuthModel.login(username, password, remember);
+          UiComponents.showToast('Login berhasil! Mengarahkan ke Dashboard...', 'success');
+          setTimeout(() => {
+            window.location.href = 'dashboard.html';
+          }, 450);
+        } catch (err) {
+          UiComponents.showToast(err.message, 'error');
+        } finally {
+          UiComponents.setLoading(false);
+        }
+      },
+      onRegister: async (formData) => {
+        UiComponents.setLoading(true, 'Mendaftarkan akun baru...');
+        try {
+          await AuthModel.register(formData);
+          UiComponents.showToast('Registrasi berhasil! Mengarahkan ke Dashboard...', 'success');
+          setTimeout(() => {
+            window.location.href = 'dashboard.html';
+          }, 450);
+        } catch (err) {
+          UiComponents.showToast(err.message, 'error');
+        } finally {
+          UiComponents.setLoading(false);
+        }
+      }
+    });
+  }
+
+  bindEvents() {
+    // Pencarian artikel (Hero & Section Artikel)
+    const searchInput = document.getElementById('public-search-input');
+    const searchForm = document.getElementById('public-search-form');
+    if (searchForm && searchInput) {
+      searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.state.searchQuery = searchInput.value.trim();
+        this.renderFilteredArticles();
+        document.getElementById('articles-section')?.scrollIntoView({ behavior: 'smooth' });
+      });
+      searchInput.addEventListener('input', () => {
+        this.state.searchQuery = searchInput.value.trim();
+        this.renderFilteredArticles();
+      });
+    }
+
+    // Reset filter
+    document.getElementById('btn-reset-filter')?.addEventListener('click', () => {
+      this.state.searchQuery = '';
+      this.state.selectedIssueId = '';
+      if (searchInput) searchInput.value = '';
+      this.renderFilteredArticles();
+    });
+
+    // Mobile hamburger menu
+    const mobileBtn = document.getElementById('btn-mobile-menu');
+    const mobileMenu = document.getElementById('mobile-nav-drawer');
+    mobileBtn?.addEventListener('click', () => {
+      mobileMenu?.classList.toggle('hidden');
+    });
+
+    // Delegasi event global untuk tombol dinamis
+    document.addEventListener('click', (e) => {
+      const authTrigger = e.target.closest('[data-open-auth]');
+      if (authTrigger) {
+        this.openAuth(authTrigger.dataset.openAuth);
+        return;
+      }
+
+      const submitCta = e.target.closest('[data-cta-submit]');
+      if (submitCta) {
+        if (AuthModel.isAuthenticated()) {
+          window.location.href = 'dashboard.html#author-submit';
+        } else {
+          this.openAuth('register');
+        }
+        return;
+      }
+
+      if (e.target.closest('[data-action="logout"]')) {
+        AuthModel.clearSession();
+        this.renderAuthButtons();
+        UiComponents.showToast('Anda telah keluar dari sistem.', 'info');
+        return;
+      }
+
+      if (e.target.closest('[data-open-help]')) {
+        HelpCenterView.open(this.state.config);
+        return;
+      }
+
+      const articleBtn = e.target.closest('[data-open-article]');
+      if (articleBtn) {
+        const art = this.state.articles.find((a) => a.id === articleBtn.dataset.openArticle);
+        if (art) PublicView.openArticleDetailModal(art, this.state.config);
+        return;
+      }
+
+      const issueBtn = e.target.closest('[data-filter-issue]');
+      if (issueBtn) {
+        this.state.selectedIssueId = issueBtn.dataset.filterIssue;
+        this.renderFilteredArticles();
+        document.getElementById('articles-section')?.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const app = new PublicController();
+  app.init();
+});

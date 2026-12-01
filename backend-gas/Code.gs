@@ -1,0 +1,1413 @@
+/**
+ * ============================================================================
+ * OJS PROGRAM STUDI SISTEM INFORMASI UNINDRA - WHITE-LABEL CMS
+ * Backend RESTful API berbasis Google Apps Script (GAS) + Spreadsheet + Drive
+ * ============================================================================
+ *
+ * Cara Setup Cepat:
+ * 1. Buat Google Spreadsheet baru.
+ * 2. Buka Extensions -> Apps Script.
+ * 3. Tempel seluruh isi file ini ke Code.gs, lalu Simpan.
+ * 4. Pilih fungsi `setupDatabase` di toolbar atas -> klik Run (izinkan akses).
+ * 5. (Opsional) Pilih fungsi `seedDemoContent` -> klik Run untuk contoh data awal.
+ * 6. Klik Deploy -> New deployment -> Web app:
+ *    - Execute as: Me
+ *    - Who has access: Anyone
+ * 7. Salin URL Web App ke `/assets/js/config.js` pada variabel `GAS_WEB_APP_URL`.
+ */
+
+// ============================================================================
+// KONSTANTA & SKEMA DATABASE
+// ============================================================================
+
+const SHEETS = {
+  CMS_CONFIG: 'CMS_Config',
+  USERS: 'Users',
+  ISSUES: 'Issues',
+  SUBMISSIONS: 'Submissions',
+  REVIEWS: 'Reviews',
+  LOGS: 'Logs'
+};
+
+const SCHEMA = {
+  CMS_Config: ['key', 'value', 'updated_at'],
+  Users: [
+    'id',
+    'username',
+    'password_hash',
+    'full_name',
+    'email',
+    'affiliation',
+    'role',
+    'nidn_or_orcid',
+    'status',
+    'created_at'
+  ],
+  Issues: [
+    'id',
+    'volume',
+    'number',
+    'year',
+    'title',
+    'cover_url',
+    'status',
+    'published_at'
+  ],
+  Submissions: [
+    'id',
+    'issue_id',
+    'author_id',
+    'title',
+    'abstract',
+    'keywords',
+    'file_manuscript_url',
+    'file_published_pdf_url',
+    'plagiarism_score',
+    'status',
+    'doi',
+    'pages',
+    'created_at',
+    'updated_at'
+  ],
+  Reviews: [
+    'id',
+    'submission_id',
+    'reviewer_id',
+    'recommendation',
+    'comments_to_author',
+    'comments_to_editor',
+    'review_file_url',
+    'status',
+    'reviewed_at'
+  ],
+  Logs: ['id', 'user_id', 'action', 'details', 'timestamp']
+};
+
+const DEFAULT_CMS_CONFIG = {
+  site_name: 'Jurnal Sistem Informasi UNINDRA (JSI-UNINDRA)',
+  site_tagline: 'Open Journal Systems Terakreditasi - Program Studi Sistem Informasi',
+  institution_name: 'Universitas Indraprasta PGRI (UNINDRA)',
+  department_name: 'Program Studi Sistem Informasi - Fakultas Teknik dan Ilmu Komputer',
+  logo_url: 'assets/img/logo-unindra-default.svg',
+  primary_color: '#89CFF0',
+  secondary_color: '#0F2C59',
+  accent_color: '#F5B82E',
+  issn_online: '2988-XXXX (E-ISSN)',
+  issn_print: '2988-YYYY (P-ISSN)',
+  footer_text: '© 2026 Program Studi Sistem Informasi Universitas Indraprasta PGRI (UNINDRA). Diterbitkan dengan lisensi CC BY-SA 4.0.',
+  contact_email: 'jurnal.si@unindra.ac.id',
+  editorial_address: 'Jl. Raya Tengah No. 80, Gedong, Pasar Rebo, Jakarta Timur 13760, DKI Jakarta',
+  template_doc_url: 'https://docs.google.com/document/d/1TemplateJurnalSIUNINDRA/edit',
+  focus_scope: 'Sistem Informasi Manajemen, Rekayasa Perangkat Lunak, Data Science & Business Intelligence, Audit & Tata Kelola TI (COBIT/ITIL), E-Government, Enterprise Architecture, UI/UX, serta Kecerdasan Buatan Terapan.',
+  loa_signatory_name: "Bu Za'imatun",
+  loa_signatory_title: 'Ketua Program Studi Sistem Informasi / Editor-in-Chief',
+  loa_managing_name: 'Bu Dwi Marlina',
+  loa_managing_title: 'Sekretaris Program Studi / Managing Editor'
+};
+
+const ADMIN_ROLES = ['superadmin', 'kaprodi', 'sekprodi'];
+const EDITORIAL_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'editor'];
+
+const DRIVE_ROOT_FOLDER_NAME = 'OJS_SI_UNINDRA_STORAGE';
+const TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 jam
+
+// ============================================================================
+// 1. AUTO-SETUP DATABASE & SEED DATA
+// ============================================================================
+
+/**
+ * Jalankan fungsi ini pertama kali dari Apps Script Editor.
+ * Otomatis membuat semua tab/sheet, header, CMS default, dan akun Prodi default.
+ */
+function setupDatabase() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) {
+    throw new Error('Jalankan script ini dari Google Spreadsheet (Container-bound Apps Script).');
+  }
+
+  // Pastikan secret key untuk token dan salt password tersedia
+  ensureSecuritySecrets_();
+
+  // Buat setiap sheet sesuai skema jika belum ada
+  Object.keys(SCHEMA).forEach(function (sheetName) {
+    let sheet = ss.getSheetByName(sheetName);
+    const headers = SCHEMA[sheetName];
+    if (!sheet) {
+      sheet = ss.insertSheet(sheetName);
+    }
+    if (sheet.getLastRow() === 0) {
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+      sheet.getRange(1, 1, 1, headers.length)
+        .setFontWeight('bold')
+        .setBackground('#0F2C59')
+        .setFontColor('#FFFFFF');
+      sheet.setFrozenRows(1);
+    }
+  });
+
+  // Seed CMS Config default jika kosong
+  seedDefaultCmsConfig_(ss);
+
+  // Seed akun default Kaprodi & Sekprodi
+  seedInitialUsers();
+
+  // Pastikan folder Google Drive tersedia
+  getOrCreateDriveStorageFolder_('manuscripts');
+  getOrCreateDriveStorageFolder_('published_pdfs');
+  getOrCreateDriveStorageFolder_('plagiarism_reports');
+  getOrCreateDriveStorageFolder_('reviews');
+  getOrCreateDriveStorageFolder_('cms_assets');
+
+  appendLog_('SYSTEM', 'SETUP_DATABASE', 'Inisialisasi database OJS SI UNINDRA selesai.');
+  Logger.log('setupDatabase() berhasil dijalankan.');
+  return { success: true, message: 'Database OJS SI UNINDRA berhasil diinisialisasi.' };
+}
+
+/**
+ * Seeding akun default Program Studi Sistem Informasi UNINDRA:
+ * 1. Bu Za'imatun (kaprodi.si / UnindraSI2026!)
+ * 2. Bu Dwi Marlina (sekprodi.si / UnindraSI2026!)
+ */
+function seedInitialUsers() {
+  ensureSecuritySecrets_();
+  const sheet = getSheet_(SHEETS.USERS);
+  const existingUsers = sheetToObjects_(sheet);
+  const existingUsernames = {};
+  existingUsers.forEach(function (u) {
+    existingUsernames[String(u.username || '').toLowerCase()] = true;
+  });
+
+  const now = new Date().toISOString();
+  const defaultUsers = [
+    {
+      id: 'USR-KAPRODI-001',
+      username: 'kaprodi.si',
+      password_hash: hashPassword_('UnindraSI2026!'),
+      full_name: "Bu Za'imatun",
+      email: 'kaprodi.si@unindra.ac.id',
+      affiliation: 'Program Studi Sistem Informasi - UNINDRA',
+      role: 'kaprodi',
+      nidn_or_orcid: '0310018001',
+      status: 'active',
+      created_at: now
+    },
+    {
+      id: 'USR-SEKPRODI-002',
+      username: 'sekprodi.si',
+      password_hash: hashPassword_('UnindraSI2026!'),
+      full_name: 'Bu Dwi Marlina',
+      email: 'sekprodi.si@unindra.ac.id',
+      affiliation: 'Program Studi Sistem Informasi - UNINDRA',
+      role: 'sekprodi',
+      nidn_or_orcid: '0315028502',
+      status: 'active',
+      created_at: now
+    }
+  ];
+
+  let added = 0;
+  defaultUsers.forEach(function (user) {
+    if (!existingUsernames[user.username.toLowerCase()]) {
+      appendObjectRow_(sheet, SCHEMA.Users, user);
+      added++;
+    }
+  });
+
+  if (added > 0) {
+    appendLog_('SYSTEM', 'SEED_USERS', 'Menambahkan ' + added + ' akun default Prodi SI UNINDRA.');
+  }
+  Logger.log('seedInitialUsers() selesai. Akun ditambahkan: ' + added);
+  return { success: true, added: added };
+}
+
+/**
+ * Opsional: Jalankan untuk mengisi 1 edisi perdana + 2 contoh artikel terbit
+ * agar tampilan portal publik langsung terisi saat pertama kali rilis.
+ */
+function seedDemoContent() {
+  setupDatabase();
+  const issuesSheet = getSheet_(SHEETS.ISSUES);
+  const submissionsSheet = getSheet_(SHEETS.SUBMISSIONS);
+  const now = new Date().toISOString();
+
+  if (sheetToObjects_(issuesSheet).length === 0) {
+    appendObjectRow_(issuesSheet, SCHEMA.Issues, {
+      id: 'ISS-2026-V1N1',
+      volume: '1',
+      number: '1',
+      year: '2026',
+      title: 'Transformasi Digital & Tata Kelola Sistem Informasi Berkelanjutan',
+      cover_url: '',
+      status: 'published',
+      published_at: now
+    });
+  }
+
+  if (sheetToObjects_(submissionsSheet).length === 0) {
+    appendObjectRow_(submissionsSheet, SCHEMA.Submissions, {
+      id: 'SUB-2026-0001',
+      issue_id: 'ISS-2026-V1N1',
+      author_id: 'USR-KAPRODI-001',
+      title: 'Perancangan Tata Kelola Teknologi Informasi Menggunakan Framework COBIT 2019 pada Institusi Pendidikan Tinggi',
+      abstract: 'Penelitian ini bertujuan mengevaluasi dan merancang model tata kelola teknologi informasi berbasis COBIT 2019 guna meningkatkan keselarasan strategi akademik dan layanan sistem informasi kampus.',
+      keywords: 'COBIT 2019, Tata Kelola TI, Sistem Informasi, Pendidikan Tinggi',
+      file_manuscript_url: '',
+      file_published_pdf_url: '',
+      plagiarism_score: '8',
+      status: 'published',
+      doi: '10.30998/jsi-unindra.v1i1.0001',
+      pages: '1-12',
+      created_at: now,
+      updated_at: now
+    });
+  }
+  return { success: true, message: 'Contoh edisi dan artikel perdana berhasil ditambahkan.' };
+}
+
+function seedDefaultCmsConfig_(ss) {
+  const sheet = ss.getSheetByName(SHEETS.CMS_CONFIG);
+  const existing = sheetToObjects_(sheet);
+  const existingKeys = {};
+  existing.forEach(function (row) {
+    existingKeys[row.key] = true;
+  });
+
+  const now = new Date().toISOString();
+  Object.keys(DEFAULT_CMS_CONFIG).forEach(function (key) {
+    if (!existingKeys[key]) {
+      appendObjectRow_(sheet, SCHEMA.CMS_Config, {
+        key: key,
+        value: DEFAULT_CMS_CONFIG[key],
+        updated_at: now
+      });
+    }
+  });
+}
+
+// ============================================================================
+// 2. HTTP ENTRY POINTS (doGet & doPost) - CORS SAFE
+// ============================================================================
+
+function doGet(e) {
+  try {
+    const params = (e && e.parameter) ? e.parameter : {};
+    const action = params.action || 'health';
+
+    switch (action) {
+      case 'health':
+        return jsonResponse_({
+          success: true,
+          service: 'OJS Prodi SI UNINDRA API',
+          version: '1.0.0',
+          timestamp: new Date().toISOString()
+        });
+
+      case 'getPublicData':
+        return jsonResponse_(handleGetPublicData_());
+
+      case 'getConfig':
+        return jsonResponse_({ success: true, data: getCmsConfigMap_() });
+
+      case 'getPublishedArticles':
+        return jsonResponse_(handleGetPublishedArticles_(params));
+
+      case 'getArticle':
+        return jsonResponse_(handleGetSingleArticle_(params.id));
+
+      case 'getEditorialTeam':
+        return jsonResponse_(handleGetEditorialTeam_());
+
+      case 'getDashboardData':
+        return jsonResponse_(handleGetDashboardData_(params.token));
+
+      default:
+        return jsonResponse_({ success: false, error: 'Action GET tidak dikenal: ' + action });
+    }
+  } catch (err) {
+    return jsonResponse_({ success: false, error: err.message || String(err) });
+  }
+}
+
+/**
+ * Frontend mengirim POST dengan Content-Type: text/plain agar bebas CORS preflight.
+ * Body tetap berupa JSON string: { action, token, payload }
+ */
+function doPost(e) {
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return jsonResponse_({ success: false, error: 'Body request kosong.' });
+    }
+
+    const req = JSON.parse(e.postData.contents);
+    const action = req.action;
+    const token = req.token || '';
+    const payload = req.payload || {};
+
+    switch (action) {
+      // --- PUBLIC / AUTH ---
+      case 'login':
+        return jsonResponse_(handleLogin_(payload));
+
+      case 'register':
+        return jsonResponse_(handleRegister_(payload));
+
+      case 'verifySession':
+        return jsonResponse_(handleVerifySession_(token));
+
+      case 'getPublicData':
+        return jsonResponse_(handleGetPublicData_());
+
+      // --- DASHBOARD DATA ---
+      case 'getDashboardData':
+        return jsonResponse_(handleGetDashboardData_(token));
+
+      // --- FILE UPLOAD ---
+      case 'uploadFile':
+        return jsonResponse_(handleUploadFile_(token, payload));
+
+      // --- SUBMISSIONS (AUTHOR & EDITORIAL) ---
+      case 'createSubmission':
+        return jsonResponse_(handleCreateSubmission_(token, payload));
+
+      case 'updateSubmission':
+        return jsonResponse_(handleUpdateSubmission_(token, payload));
+
+      case 'submitRevision':
+        return jsonResponse_(handleSubmitRevision_(token, payload));
+
+      case 'deleteSubmission':
+        return jsonResponse_(handleDeleteSubmission_(token, payload));
+
+      // --- REVIEWS (EDITORIAL & REVIEWER) ---
+      case 'assignReviewer':
+        return jsonResponse_(handleAssignReviewer_(token, payload));
+
+      case 'submitReview':
+        return jsonResponse_(handleSubmitReview_(token, payload));
+
+      // --- ISSUES (EDITORIAL) ---
+      case 'createIssue':
+        return jsonResponse_(handleCreateIssue_(token, payload));
+
+      case 'updateIssue':
+        return jsonResponse_(handleUpdateIssue_(token, payload));
+
+      // --- USERS MANAGEMENT (KAPRODI / SEKPRODI / SUPERADMIN) ---
+      case 'createUser':
+        return jsonResponse_(handleCreateUser_(token, payload));
+
+      case 'updateUser':
+        return jsonResponse_(handleUpdateUser_(token, payload));
+
+      case 'updateProfile':
+        return jsonResponse_(handleUpdateProfile_(token, payload));
+
+      // --- CMS WHITE-LABEL SETTINGS ---
+      case 'updateCmsConfig':
+        return jsonResponse_(handleUpdateCmsConfig_(token, payload));
+
+      default:
+        return jsonResponse_({ success: false, error: 'Action POST tidak dikenal: ' + action });
+    }
+  } catch (err) {
+    return jsonResponse_({ success: false, error: err.message || String(err) });
+  }
+}
+
+function jsonResponse_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// ============================================================================
+// 3. AUTHENTICATION & RBAC
+// ============================================================================
+
+function ensureSecuritySecrets_() {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('OJS_TOKEN_SECRET')) {
+    props.setProperty('OJS_TOKEN_SECRET', Utilities.getUuid() + '-' + new Date().getTime());
+  }
+  if (!props.getProperty('OJS_PASSWORD_SALT')) {
+    props.setProperty('OJS_PASSWORD_SALT', 'UNINDRA_SI_OJS_2026_' + Utilities.getUuid().slice(0, 8));
+  }
+}
+
+function hashPassword_(plainPassword) {
+  ensureSecuritySecrets_();
+  const salt = PropertiesService.getScriptProperties().getProperty('OJS_PASSWORD_SALT');
+  const rawBytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    salt + '::' + String(plainPassword),
+    Utilities.Charset.UTF_8
+  );
+  return bytesToHex_(rawBytes);
+}
+
+function createToken_(user) {
+  ensureSecuritySecrets_();
+  const secret = PropertiesService.getScriptProperties().getProperty('OJS_TOKEN_SECRET');
+  const payloadObj = {
+    id: user.id,
+    username: user.username,
+    role: user.role,
+    exp: new Date().getTime() + TOKEN_TTL_MS
+  };
+  const payloadB64 = Utilities.base64EncodeWebSafe(JSON.stringify(payloadObj));
+  const sigBytes = Utilities.computeHmacSha256Signature(payloadB64, secret);
+  const sigB64 = Utilities.base64EncodeWebSafe(sigBytes);
+  return payloadB64 + '.' + sigB64;
+}
+
+function verifyToken_(token) {
+  if (!token || String(token).indexOf('.') === -1) {
+    throw new Error('Sesi tidak valid. Silakan login kembali.');
+  }
+  ensureSecuritySecrets_();
+  const secret = PropertiesService.getScriptProperties().getProperty('OJS_TOKEN_SECRET');
+  const parts = String(token).split('.');
+  if (parts.length !== 2) {
+    throw new Error('Format token tidak valid.');
+  }
+  const payloadB64 = parts[0];
+  const sigB64 = parts[1];
+  const expectedSig = Utilities.base64EncodeWebSafe(
+    Utilities.computeHmacSha256Signature(payloadB64, secret)
+  );
+  if (sigB64 !== expectedSig) {
+    throw new Error('Signature token tidak valid.');
+  }
+
+  const decoded = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(payloadB64)).getDataAsString());
+  if (!decoded.exp || new Date().getTime() > decoded.exp) {
+    throw new Error('Sesi Anda telah berakhir. Silakan login kembali.');
+  }
+
+  const user = findUserById_(decoded.id);
+  if (!user || user.status !== 'active') {
+    throw new Error('Akun tidak ditemukan atau sedang dinonaktifkan.');
+  }
+  return user;
+}
+
+function requireRoles_(user, allowedRoles) {
+  if (allowedRoles.indexOf(user.role) === -1) {
+    throw new Error('Akses ditolak. Peran Anda (' + user.role + ') tidak memiliki izin untuk aksi ini.');
+  }
+}
+
+function sanitizeUser_(user) {
+  if (!user) return null;
+  return {
+    id: user.id,
+    username: user.username,
+    full_name: user.full_name,
+    email: user.email,
+    affiliation: user.affiliation,
+    role: user.role,
+    nidn_or_orcid: user.nidn_or_orcid,
+    status: user.status,
+    created_at: user.created_at
+  };
+}
+
+function handleLogin_(payload) {
+  const identifier = String(payload.username || '').trim().toLowerCase();
+  const password = String(payload.password || '');
+  if (!identifier || !password) {
+    return { success: false, error: 'Username/Email dan password wajib diisi.' };
+  }
+
+  const users = sheetToObjects_(getSheet_(SHEETS.USERS));
+  const user = users.find(function (u) {
+    return (
+      String(u.username || '').toLowerCase() === identifier ||
+      String(u.email || '').toLowerCase() === identifier
+    );
+  });
+
+  if (!user) {
+    return { success: false, error: 'Username atau password salah.' };
+  }
+  if (user.status !== 'active') {
+    return { success: false, error: 'Akun Anda sedang dinonaktifkan. Hubungi Pengelola Jurnal.' };
+  }
+
+  const hashed = hashPassword_(password);
+  if (user.password_hash !== hashed) {
+    return { success: false, error: 'Username atau password salah.' };
+  }
+
+  const token = createToken_(user);
+  appendLog_(user.id, 'LOGIN', 'User ' + user.username + ' berhasil login.');
+
+  return {
+    success: true,
+    token: token,
+    user: sanitizeUser_(user)
+  };
+}
+
+function handleRegister_(payload) {
+  const username = String(payload.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  const password = String(payload.password || '');
+  const fullName = String(payload.full_name || '').trim();
+  const email = String(payload.email || '').trim().toLowerCase();
+  const affiliation = String(payload.affiliation || '').trim();
+  const nidnOrOrcid = String(payload.nidn_or_orcid || '').trim();
+  // Registrasi mandiri hanya mengizinkan role author atau reviewer (Dosen UNINDRA bisa mengajukan sebagai author/reviewer)
+  const requestedRole = String(payload.role || 'author').toLowerCase();
+  const safeRole = (requestedRole === 'reviewer') ? 'reviewer' : 'author';
+
+  if (!username || username.length < 4) {
+    return { success: false, error: 'Username minimal 4 karakter (huruf, angka, titik, underscore).' };
+  }
+  if (!password || password.length < 6) {
+    return { success: false, error: 'Password minimal 6 karakter.' };
+  }
+  if (!fullName || !email) {
+    return { success: false, error: 'Nama lengkap dan email wajib diisi.' };
+  }
+
+  const sheet = getSheet_(SHEETS.USERS);
+  const users = sheetToObjects_(sheet);
+  const exists = users.some(function (u) {
+    return (
+      String(u.username || '').toLowerCase() === username ||
+      String(u.email || '').toLowerCase() === email
+    );
+  });
+  if (exists) {
+    return { success: false, error: 'Username atau email sudah terdaftar.' };
+  }
+
+  const newUser = {
+    id: generateId_('USR'),
+    username: username,
+    password_hash: hashPassword_(password),
+    full_name: fullName,
+    email: email,
+    affiliation: affiliation || 'Universitas Indraprasta PGRI (UNINDRA)',
+    role: safeRole,
+    nidn_or_orcid: nidnOrOrcid,
+    status: 'active',
+    created_at: new Date().toISOString()
+  };
+
+  appendObjectRow_(sheet, SCHEMA.Users, newUser);
+  appendLog_(newUser.id, 'REGISTER', 'Registrasi mandiri akun baru (' + safeRole + '): ' + username);
+
+  const token = createToken_(newUser);
+  return {
+    success: true,
+    token: token,
+    user: sanitizeUser_(newUser),
+    message: 'Registrasi berhasil! Selamat datang di OJS.'
+  };
+}
+
+function handleVerifySession_(token) {
+  const user = verifyToken_(token);
+  return { success: true, user: sanitizeUser_(user) };
+}
+
+// ============================================================================
+// 4. PUBLIC PORTAL ENDPOINTS
+// ============================================================================
+
+function handleGetPublicData_() {
+  const config = getCmsConfigMap_();
+  const users = sheetToObjects_(getSheet_(SHEETS.USERS));
+  const userMap = {};
+  users.forEach(function (u) {
+    userMap[u.id] = sanitizeUser_(u);
+  });
+
+  const issues = sheetToObjects_(getSheet_(SHEETS.ISSUES))
+    .filter(function (i) { return i.status === 'published'; })
+    .sort(function (a, b) {
+      return String(b.published_at || '').localeCompare(String(a.published_at || ''));
+    });
+
+  const publishedArticles = sheetToObjects_(getSheet_(SHEETS.SUBMISSIONS))
+    .filter(function (s) { return s.status === 'published'; })
+    .map(function (s) {
+      const author = userMap[s.author_id] || {};
+      const issue = issues.find(function (i) { return i.id === s.issue_id; }) || null;
+      return {
+        id: s.id,
+        issue_id: s.issue_id,
+        issue_label: issue ? ('Vol. ' + issue.volume + ' No. ' + issue.number + ' (' + issue.year + ')') : '',
+        volume: issue ? issue.volume : '',
+        number: issue ? issue.number : '',
+        year: issue ? issue.year : '',
+        author_id: s.author_id,
+        author_name: author.full_name || 'Penulis Terdaftar',
+        author_affiliation: author.affiliation || '',
+        author_orcid: author.nidn_or_orcid || '',
+        title: s.title,
+        abstract: s.abstract,
+        keywords: s.keywords,
+        file_published_pdf_url: s.file_published_pdf_url || s.file_manuscript_url,
+        doi: s.doi,
+        pages: s.pages,
+        published_at: (issue && issue.published_at) ? issue.published_at : s.updated_at,
+        created_at: s.created_at
+      };
+    })
+    .sort(function (a, b) {
+      return String(b.published_at || '').localeCompare(String(a.published_at || ''));
+    });
+
+  const editorialTeam = users
+    .filter(function (u) {
+      return u.status === 'active' && ['kaprodi', 'sekprodi', 'editor', 'reviewer'].indexOf(u.role) !== -1;
+    })
+    .map(sanitizeUser_);
+
+  return {
+    success: true,
+    data: {
+      config: config,
+      issues: issues,
+      articles: publishedArticles,
+      editorialTeam: editorialTeam
+    }
+  };
+}
+
+function handleGetPublishedArticles_(params) {
+  const pub = handleGetPublicData_().data;
+  let articles = pub.articles;
+  if (params.issue_id) {
+    articles = articles.filter(function (a) { return a.issue_id === params.issue_id; });
+  }
+  if (params.q) {
+    const q = String(params.q).toLowerCase();
+    articles = articles.filter(function (a) {
+      return (
+        String(a.title || '').toLowerCase().indexOf(q) !== -1 ||
+        String(a.author_name || '').toLowerCase().indexOf(q) !== -1 ||
+        String(a.keywords || '').toLowerCase().indexOf(q) !== -1 ||
+        String(a.abstract || '').toLowerCase().indexOf(q) !== -1
+      );
+    });
+  }
+  return { success: true, data: articles };
+}
+
+function handleGetSingleArticle_(id) {
+  const pub = handleGetPublicData_().data;
+  const article = pub.articles.find(function (a) { return a.id === id; });
+  if (!article) {
+    return { success: false, error: 'Artikel tidak ditemukan.' };
+  }
+  return { success: true, data: article };
+}
+
+function handleGetEditorialTeam_() {
+  const pub = handleGetPublicData_().data;
+  return { success: true, data: pub.editorialTeam };
+}
+
+// ============================================================================
+// 5. DASHBOARD DATA (ROLE-FILTERED & DOUBLE-BLIND SAFE)
+// ============================================================================
+
+function handleGetDashboardData_(token) {
+  const currentUser = verifyToken_(token);
+  const config = getCmsConfigMap_();
+  const allUsers = sheetToObjects_(getSheet_(SHEETS.USERS)).map(sanitizeUser_);
+  const userMap = {};
+  allUsers.forEach(function (u) { userMap[u.id] = u; });
+
+  const allIssues = sheetToObjects_(getSheet_(SHEETS.ISSUES));
+  const allSubmissions = sheetToObjects_(getSheet_(SHEETS.SUBMISSIONS));
+  const allReviews = sheetToObjects_(getSheet_(SHEETS.REVIEWS));
+  const allLogs = sheetToObjects_(getSheet_(SHEETS.LOGS));
+
+  const isEditorial = EDITORIAL_ROLES.indexOf(currentUser.role) !== -1;
+  const isAdmin = ADMIN_ROLES.indexOf(currentUser.role) !== -1;
+
+  // Enrich submissions
+  let submissions = [];
+  if (isEditorial) {
+    submissions = allSubmissions.map(function (s) {
+      const author = userMap[s.author_id] || {};
+      const subReviews = allReviews
+        .filter(function (r) { return r.submission_id === s.id; })
+        .map(function (r) {
+          const revUser = userMap[r.reviewer_id] || {};
+          return Object.assign({}, r, { reviewer_name: revUser.full_name || 'Reviewer' });
+        });
+      return Object.assign({}, s, {
+        author_name: author.full_name || 'Penulis',
+        author_email: author.email || '',
+        author_affiliation: author.affiliation || '',
+        reviews: subReviews
+      });
+    });
+  } else if (currentUser.role === 'author') {
+    submissions = allSubmissions
+      .filter(function (s) { return s.author_id === currentUser.id; })
+      .map(function (s) {
+        // Author hanya melihat comments_to_author (bukan identitas reviewer & bukan comments_to_editor)
+        const subReviews = allReviews
+          .filter(function (r) { return r.submission_id === s.id && r.status === 'completed'; })
+          .map(function (r, idx) {
+            return {
+              id: r.id,
+              reviewer_alias: 'Reviewer #' + (idx + 1),
+              recommendation: r.recommendation,
+              comments_to_author: r.comments_to_author,
+              review_file_url: r.review_file_url,
+              reviewed_at: r.reviewed_at
+            };
+          });
+        return Object.assign({}, s, {
+          author_name: currentUser.full_name,
+          author_affiliation: currentUser.affiliation,
+          reviews: subReviews
+        });
+      });
+  }
+
+  // Enrich reviewer assignments (DOUBLE-BLIND: identitas penulis dihapus!)
+  let myReviews = [];
+  if (currentUser.role === 'reviewer' || isEditorial) {
+    const relevantReviews = isEditorial
+      ? allReviews
+      : allReviews.filter(function (r) { return r.reviewer_id === currentUser.id; });
+
+    myReviews = relevantReviews.map(function (r) {
+      const sub = allSubmissions.find(function (s) { return s.id === r.submission_id; }) || {};
+      const revUser = userMap[r.reviewer_id] || {};
+      return {
+        id: r.id,
+        submission_id: r.submission_id,
+        reviewer_id: r.reviewer_id,
+        reviewer_name: revUser.full_name || 'Reviewer',
+        recommendation: r.recommendation,
+        comments_to_author: r.comments_to_author,
+        comments_to_editor: r.comments_to_editor,
+        review_file_url: r.review_file_url,
+        status: r.status,
+        reviewed_at: r.reviewed_at,
+        // Metadata naskah tanpa data penulis (Double-Blind)
+        manuscript_title: sub.title || '-',
+        manuscript_abstract: sub.abstract || '-',
+        manuscript_keywords: sub.keywords || '-',
+        manuscript_file_url: sub.file_manuscript_url || '',
+        manuscript_status: sub.status || ''
+      };
+    });
+  }
+
+  // Daftar reviewer untuk dropdown penugasan
+  const reviewers = isEditorial
+    ? allUsers.filter(function (u) {
+        return u.status === 'active' && ['reviewer', 'editor', 'kaprodi', 'sekprodi'].indexOf(u.role) !== -1;
+      })
+    : [];
+
+  // Statistik ringkas
+  const stats = {
+    total_submissions: allSubmissions.length,
+    under_review: allSubmissions.filter(function (s) { return s.status === 'under_review'; }).length,
+    accepted: allSubmissions.filter(function (s) { return s.status === 'accepted'; }).length,
+    published: allSubmissions.filter(function (s) { return s.status === 'published'; }).length,
+    total_users: allUsers.length,
+    total_issues: allIssues.length
+  };
+
+  return {
+    success: true,
+    data: {
+      user: sanitizeUser_(currentUser),
+      config: config,
+      stats: stats,
+      issues: allIssues,
+      submissions: submissions,
+      reviews: myReviews,
+      reviewers: reviewers,
+      users: isAdmin ? allUsers : [],
+      logs: isAdmin ? allLogs.slice(-30).reverse() : []
+    }
+  };
+}
+
+// ============================================================================
+// 6. SUBMISSIONS CRUD
+// ============================================================================
+
+function handleCreateSubmission_(token, payload) {
+  const user = verifyToken_(token);
+  const title = String(payload.title || '').trim();
+  const abstractText = String(payload.abstract || '').trim();
+  const keywords = String(payload.keywords || '').trim();
+  const fileUrl = String(payload.file_manuscript_url || '').trim();
+
+  if (!title || !abstractText || !keywords) {
+    return { success: false, error: 'Judul, Abstrak, dan Kata Kunci wajib diisi.' };
+  }
+
+  const now = new Date().toISOString();
+  const submission = {
+    id: generateId_('SUB'),
+    issue_id: '',
+    author_id: user.id,
+    title: title,
+    abstract: abstractText,
+    keywords: keywords,
+    file_manuscript_url: fileUrl,
+    file_published_pdf_url: '',
+    plagiarism_score: '',
+    status: 'submitted',
+    doi: '',
+    pages: '',
+    created_at: now,
+    updated_at: now
+  };
+
+  appendObjectRow_(getSheet_(SHEETS.SUBMISSIONS), SCHEMA.Submissions, submission);
+  appendLog_(user.id, 'CREATE_SUBMISSION', 'Naskah baru disubmit: ' + submission.id + ' - ' + title);
+
+  return { success: true, data: submission, message: 'Naskah berhasil dikirim ke redaksi!' };
+}
+
+function handleSubmitRevision_(token, payload) {
+  const user = verifyToken_(token);
+  const subId = String(payload.id || '');
+  const sheet = getSheet_(SHEETS.SUBMISSIONS);
+  const found = findRowByField_(sheet, 'id', subId);
+  if (!found) {
+    return { success: false, error: 'Naskah tidak ditemukan.' };
+  }
+  if (found.obj.author_id !== user.id && EDITORIAL_ROLES.indexOf(user.role) === -1) {
+    return { success: false, error: 'Anda tidak berwenang merevisi naskah ini.' };
+  }
+
+  const updates = {
+    title: payload.title ? String(payload.title).trim() : found.obj.title,
+    abstract: payload.abstract ? String(payload.abstract).trim() : found.obj.abstract,
+    keywords: payload.keywords ? String(payload.keywords).trim() : found.obj.keywords,
+    file_manuscript_url: payload.file_manuscript_url || found.obj.file_manuscript_url,
+    status: 'under_review',
+    updated_at: new Date().toISOString()
+  };
+
+  updateObjectRow_(sheet, SCHEMA.Submissions, found.rowIndex, Object.assign({}, found.obj, updates));
+  appendLog_(user.id, 'SUBMIT_REVISION', 'Penulis mengunggah revisi naskah: ' + subId);
+  return { success: true, message: 'Naskah revisi berhasil diunggah dan dikirim ulang ke Editor.' };
+}
+
+function handleUpdateSubmission_(token, payload) {
+  const user = verifyToken_(token);
+  requireRoles_(user, EDITORIAL_ROLES);
+
+  const subId = String(payload.id || '');
+  const sheet = getSheet_(SHEETS.SUBMISSIONS);
+  const found = findRowByField_(sheet, 'id', subId);
+  if (!found) {
+    return { success: false, error: 'Naskah tidak ditemukan.' };
+  }
+
+  const updated = Object.assign({}, found.obj, {
+    issue_id: payload.issue_id !== undefined ? String(payload.issue_id) : found.obj.issue_id,
+    plagiarism_score: payload.plagiarism_score !== undefined ? String(payload.plagiarism_score) : found.obj.plagiarism_score,
+    status: payload.status !== undefined ? String(payload.status) : found.obj.status,
+    file_published_pdf_url: payload.file_published_pdf_url !== undefined ? String(payload.file_published_pdf_url) : found.obj.file_published_pdf_url,
+    doi: payload.doi !== undefined ? String(payload.doi) : found.obj.doi,
+    pages: payload.pages !== undefined ? String(payload.pages) : found.obj.pages,
+    updated_at: new Date().toISOString()
+  });
+
+  // Auto-generate DOI jika status published dan DOI masih kosong
+  if (updated.status === 'published' && !updated.doi) {
+    updated.doi = '10.30998/jsi-unindra.' + String(updated.id).toLowerCase();
+  }
+
+  updateObjectRow_(sheet, SCHEMA.Submissions, found.rowIndex, updated);
+  appendLog_(user.id, 'UPDATE_SUBMISSION', 'Update naskah ' + subId + ' -> status: ' + updated.status);
+
+  return { success: true, data: updated, message: 'Data naskah berhasil diperbarui.' };
+}
+
+function handleDeleteSubmission_(token, payload) {
+  const user = verifyToken_(token);
+  requireRoles_(user, ADMIN_ROLES);
+
+  const subId = String(payload.id || '');
+  const sheet = getSheet_(SHEETS.SUBMISSIONS);
+  const found = findRowByField_(sheet, 'id', subId);
+  if (!found) {
+    return { success: false, error: 'Naskah tidak ditemukan.' };
+  }
+  sheet.deleteRow(found.rowIndex);
+  appendLog_(user.id, 'DELETE_SUBMISSION', 'Menghapus naskah: ' + subId);
+  return { success: true, message: 'Naskah berhasil dihapus.' };
+}
+
+// ============================================================================
+// 7. REVIEWS (DOUBLE-BLIND)
+// ============================================================================
+
+function handleAssignReviewer_(token, payload) {
+  const user = verifyToken_(token);
+  requireRoles_(user, EDITORIAL_ROLES);
+
+  const submissionId = String(payload.submission_id || '');
+  const reviewerId = String(payload.reviewer_id || '');
+  if (!submissionId || !reviewerId) {
+    return { success: false, error: 'Naskah dan Reviewer harus dipilih.' };
+  }
+
+  const reviewSheet = getSheet_(SHEETS.REVIEWS);
+  const existing = sheetToObjects_(reviewSheet).find(function (r) {
+    return r.submission_id === submissionId && r.reviewer_id === reviewerId;
+  });
+  if (existing) {
+    return { success: false, error: 'Reviewer tersebut sudah ditugaskan untuk naskah ini.' };
+  }
+
+  const review = {
+    id: generateId_('REV'),
+    submission_id: submissionId,
+    reviewer_id: reviewerId,
+    recommendation: '',
+    comments_to_author: '',
+    comments_to_editor: '',
+    review_file_url: '',
+    status: 'assigned',
+    reviewed_at: ''
+  };
+  appendObjectRow_(reviewSheet, SCHEMA.Reviews, review);
+
+  // Otomatis ubah status submission menjadi under_review
+  const subSheet = getSheet_(SHEETS.SUBMISSIONS);
+  const subFound = findRowByField_(subSheet, 'id', submissionId);
+  if (subFound) {
+    updateObjectRow_(subSheet, SCHEMA.Submissions, subFound.rowIndex, Object.assign({}, subFound.obj, {
+      status: 'under_review',
+      updated_at: new Date().toISOString()
+    }));
+  }
+
+  appendLog_(user.id, 'ASSIGN_REVIEWER', 'Menugaskan reviewer ' + reviewerId + ' untuk ' + submissionId);
+  return { success: true, data: review, message: 'Reviewer berhasil ditugaskan.' };
+}
+
+function handleSubmitReview_(token, payload) {
+  const user = verifyToken_(token);
+  const reviewId = String(payload.id || '');
+  const recommendation = String(payload.recommendation || '');
+  const commentsToAuthor = String(payload.comments_to_author || '').trim();
+  const commentsToEditor = String(payload.comments_to_editor || '').trim();
+  const reviewFileUrl = String(payload.review_file_url || '').trim();
+
+  if (!recommendation || !commentsToAuthor) {
+    return { success: false, error: 'Rekomendasi dan catatan untuk penulis wajib diisi.' };
+  }
+
+  const sheet = getSheet_(SHEETS.REVIEWS);
+  const found = findRowByField_(sheet, 'id', reviewId);
+  if (!found) {
+    return { success: false, error: 'Tugas review tidak ditemukan.' };
+  }
+  if (found.obj.reviewer_id !== user.id && EDITORIAL_ROLES.indexOf(user.role) === -1) {
+    return { success: false, error: 'Anda tidak berwenang mengisi review ini.' };
+  }
+
+  const updated = Object.assign({}, found.obj, {
+    recommendation: recommendation,
+    comments_to_author: commentsToAuthor,
+    comments_to_editor: commentsToEditor,
+    review_file_url: reviewFileUrl || found.obj.review_file_url,
+    status: 'completed',
+    reviewed_at: new Date().toISOString()
+  });
+
+  updateObjectRow_(sheet, SCHEMA.Reviews, found.rowIndex, updated);
+  appendLog_(user.id, 'SUBMIT_REVIEW', 'Menyelesaikan review ' + reviewId + ' (' + recommendation + ')');
+
+  return { success: true, data: updated, message: 'Hasil review berhasil dikirim. E-Sertifikat Reviewer kini tersedia!' };
+}
+
+// ============================================================================
+// 8. ISSUES MANAGEMENT
+// ============================================================================
+
+function handleCreateIssue_(token, payload) {
+  const user = verifyToken_(token);
+  requireRoles_(user, EDITORIAL_ROLES);
+
+  const volume = String(payload.volume || '').trim();
+  const number = String(payload.number || '').trim();
+  const year = String(payload.year || new Date().getFullYear()).trim();
+  const title = String(payload.title || '').trim();
+  const status = payload.status === 'published' ? 'published' : 'draft';
+
+  if (!volume || !number || !year) {
+    return { success: false, error: 'Volume, Nomor, dan Tahun wajib diisi.' };
+  }
+
+  const issue = {
+    id: generateId_('ISS'),
+    volume: volume,
+    number: number,
+    year: year,
+    title: title || ('Edisi Vol. ' + volume + ' No. ' + number + ' Tahun ' + year),
+    cover_url: String(payload.cover_url || ''),
+    status: status,
+    published_at: status === 'published' ? new Date().toISOString() : ''
+  };
+
+  appendObjectRow_(getSheet_(SHEETS.ISSUES), SCHEMA.Issues, issue);
+  appendLog_(user.id, 'CREATE_ISSUE', 'Membuat Issue baru: Vol ' + volume + ' No ' + number + ' (' + year + ')');
+  return { success: true, data: issue, message: 'Edisi/Issue berhasil dibuat.' };
+}
+
+function handleUpdateIssue_(token, payload) {
+  const user = verifyToken_(token);
+  requireRoles_(user, EDITORIAL_ROLES);
+
+  const sheet = getSheet_(SHEETS.ISSUES);
+  const found = findRowByField_(sheet, 'id', String(payload.id || ''));
+  if (!found) {
+    return { success: false, error: 'Issue tidak ditemukan.' };
+  }
+
+  const newStatus = payload.status !== undefined ? String(payload.status) : found.obj.status;
+  const updated = Object.assign({}, found.obj, {
+    volume: payload.volume !== undefined ? String(payload.volume) : found.obj.volume,
+    number: payload.number !== undefined ? String(payload.number) : found.obj.number,
+    year: payload.year !== undefined ? String(payload.year) : found.obj.year,
+    title: payload.title !== undefined ? String(payload.title) : found.obj.title,
+    cover_url: payload.cover_url !== undefined ? String(payload.cover_url) : found.obj.cover_url,
+    status: newStatus,
+    published_at: (newStatus === 'published' && !found.obj.published_at)
+      ? new Date().toISOString()
+      : found.obj.published_at
+  });
+
+  updateObjectRow_(sheet, SCHEMA.Issues, found.rowIndex, updated);
+  appendLog_(user.id, 'UPDATE_ISSUE', 'Memperbarui Issue: ' + updated.id + ' (' + newStatus + ')');
+  return { success: true, data: updated, message: 'Edisi/Issue berhasil diperbarui.' };
+}
+
+// ============================================================================
+// 9. USER MANAGEMENT (ADMIN / PRODI)
+// ============================================================================
+
+function handleCreateUser_(token, payload) {
+  const admin = verifyToken_(token);
+  requireRoles_(admin, ADMIN_ROLES);
+
+  const username = String(payload.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  const password = String(payload.password || 'UnindraSI2026!');
+  const fullName = String(payload.full_name || '').trim();
+  const email = String(payload.email || '').trim().toLowerCase();
+  const role = String(payload.role || 'author');
+
+  if (!username || !fullName || !email) {
+    return { success: false, error: 'Username, Nama Lengkap, dan Email wajib diisi.' };
+  }
+
+  const sheet = getSheet_(SHEETS.USERS);
+  const users = sheetToObjects_(sheet);
+  if (users.some(function (u) {
+    return String(u.username).toLowerCase() === username || String(u.email).toLowerCase() === email;
+  })) {
+    return { success: false, error: 'Username atau email sudah digunakan.' };
+  }
+
+  const newUser = {
+    id: generateId_('USR'),
+    username: username,
+    password_hash: hashPassword_(password),
+    full_name: fullName,
+    email: email,
+    affiliation: String(payload.affiliation || 'Universitas Indraprasta PGRI (UNINDRA)'),
+    role: role,
+    nidn_or_orcid: String(payload.nidn_or_orcid || ''),
+    status: 'active',
+    created_at: new Date().toISOString()
+  };
+
+  appendObjectRow_(sheet, SCHEMA.Users, newUser);
+  appendLog_(admin.id, 'CREATE_USER', 'Menambah pengguna baru: ' + username + ' (' + role + ')');
+  return { success: true, data: sanitizeUser_(newUser), message: 'Pengguna berhasil ditambahkan.' };
+}
+
+function handleUpdateUser_(token, payload) {
+  const admin = verifyToken_(token);
+  requireRoles_(admin, ADMIN_ROLES);
+
+  const sheet = getSheet_(SHEETS.USERS);
+  const found = findRowByField_(sheet, 'id', String(payload.id || ''));
+  if (!found) {
+    return { success: false, error: 'Pengguna tidak ditemukan.' };
+  }
+
+  const updated = Object.assign({}, found.obj, {
+    full_name: payload.full_name !== undefined ? String(payload.full_name).trim() : found.obj.full_name,
+    email: payload.email !== undefined ? String(payload.email).trim().toLowerCase() : found.obj.email,
+    affiliation: payload.affiliation !== undefined ? String(payload.affiliation).trim() : found.obj.affiliation,
+    role: payload.role !== undefined ? String(payload.role) : found.obj.role,
+    nidn_or_orcid: payload.nidn_or_orcid !== undefined ? String(payload.nidn_or_orcid).trim() : found.obj.nidn_or_orcid,
+    status: payload.status !== undefined ? String(payload.status) : found.obj.status
+  });
+
+  if (payload.new_password && String(payload.new_password).length >= 6) {
+    updated.password_hash = hashPassword_(payload.new_password);
+  }
+
+  updateObjectRow_(sheet, SCHEMA.Users, found.rowIndex, updated);
+  appendLog_(admin.id, 'UPDATE_USER', 'Memperbarui pengguna: ' + updated.username);
+  return { success: true, data: sanitizeUser_(updated), message: 'Data pengguna berhasil diperbarui.' };
+}
+
+function handleUpdateProfile_(token, payload) {
+  const currentUser = verifyToken_(token);
+  const sheet = getSheet_(SHEETS.USERS);
+  const found = findRowByField_(sheet, 'id', currentUser.id);
+  if (!found) {
+    return { success: false, error: 'Profil tidak ditemukan.' };
+  }
+
+  const updated = Object.assign({}, found.obj, {
+    full_name: payload.full_name ? String(payload.full_name).trim() : found.obj.full_name,
+    affiliation: payload.affiliation !== undefined ? String(payload.affiliation).trim() : found.obj.affiliation,
+    nidn_or_orcid: payload.nidn_or_orcid !== undefined ? String(payload.nidn_or_orcid).trim() : found.obj.nidn_or_orcid
+  });
+
+  if (payload.new_password && String(payload.new_password).length >= 6) {
+    updated.password_hash = hashPassword_(payload.new_password);
+  }
+
+  updateObjectRow_(sheet, SCHEMA.Users, found.rowIndex, updated);
+  appendLog_(currentUser.id, 'UPDATE_PROFILE', 'Memperbarui profil pribadi.');
+  return { success: true, user: sanitizeUser_(updated), message: 'Profil berhasil diperbarui.' };
+}
+
+// ============================================================================
+// 10. CMS WHITE-LABEL CONFIGURATION
+// ============================================================================
+
+function getCmsConfigMap_() {
+  const sheet = getSheet_(SHEETS.CMS_CONFIG);
+  const rows = sheetToObjects_(sheet);
+  const config = Object.assign({}, DEFAULT_CMS_CONFIG);
+  rows.forEach(function (r) {
+    if (r.key) {
+      config[r.key] = r.value;
+    }
+  });
+  return config;
+}
+
+function handleUpdateCmsConfig_(token, payload) {
+  const user = verifyToken_(token);
+  requireRoles_(user, ADMIN_ROLES);
+
+  const sheet = getSheet_(SHEETS.CMS_CONFIG);
+  const now = new Date().toISOString();
+
+  Object.keys(payload).forEach(function (key) {
+    const val = String(payload[key] === undefined || payload[key] === null ? '' : payload[key]);
+    const found = findRowByField_(sheet, 'key', key);
+    if (found) {
+      updateObjectRow_(sheet, SCHEMA.CMS_Config, found.rowIndex, {
+        key: key,
+        value: val,
+        updated_at: now
+      });
+    } else {
+      appendObjectRow_(sheet, SCHEMA.CMS_Config, {
+        key: key,
+        value: val,
+        updated_at: now
+      });
+    }
+  });
+
+  appendLog_(user.id, 'UPDATE_CMS', 'Memperbarui konfigurasi White-Label CMS.');
+  return {
+    success: true,
+    data: getCmsConfigMap_(),
+    message: 'Pengaturan tampilan & CMS White-Label berhasil disimpan!'
+  };
+}
+
+// ============================================================================
+// 11. GOOGLE DRIVE BASE64 FILE UPLOAD
+// ============================================================================
+
+function handleUploadFile_(token, payload) {
+  const user = verifyToken_(token);
+  const base64Data = String(payload.base64Data || '');
+  const fileName = String(payload.fileName || ('file_' + new Date().getTime()));
+  const mimeType = String(payload.mimeType || 'application/octet-stream');
+  const folderType = String(payload.folderType || 'manuscripts');
+
+  if (!base64Data) {
+    return { success: false, error: 'Data file Base64 kosong.' };
+  }
+
+  // Hapus prefix data:...;base64, jika ada
+  const cleanedB64 = base64Data.indexOf(',') !== -1 ? base64Data.split(',')[1] : base64Data;
+  const decodedBytes = Utilities.base64Decode(cleanedB64);
+
+  // Batas aman ukuran upload via GAS POST (~10MB)
+  if (decodedBytes.length > 10 * 1024 * 1024) {
+    return { success: false, error: 'Ukuran file melebihi batas maksimal 10 MB.' };
+  }
+
+  const safeName = new Date().getTime() + '_' + fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const blob = Utilities.newBlob(decodedBytes, mimeType, safeName);
+  const folder = getOrCreateDriveStorageFolder_(folderType);
+  const file = folder.createFile(blob);
+
+  // Set agar file bisa dilihat/diunduh melalui link oleh reviewer/pembaca
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+  const fileId = file.getId();
+  const isImage = mimeType.indexOf('image/') === 0;
+  const fileUrl = isImage
+    ? ('https://lh3.googleusercontent.com/d/' + fileId)
+    : ('https://drive.google.com/file/d/' + fileId + '/view');
+  const downloadUrl = 'https://drive.google.com/uc?export=download&id=' + fileId;
+
+  appendLog_(user.id, 'UPLOAD_FILE', 'Upload file ke Drive (' + folderType + '): ' + safeName);
+
+  return {
+    success: true,
+    data: {
+      fileId: fileId,
+      fileName: safeName,
+      url: fileUrl,
+      downloadUrl: downloadUrl
+    }
+  };
+}
+
+function getOrCreateDriveStorageFolder_(subFolderName) {
+  let rootIter = DriveApp.getFoldersByName(DRIVE_ROOT_FOLDER_NAME);
+  let rootFolder = rootIter.hasNext()
+    ? rootIter.next()
+    : DriveApp.createFolder(DRIVE_ROOT_FOLDER_NAME);
+
+  const allowedSub = ['manuscripts', 'published_pdfs', 'plagiarism_reports', 'reviews', 'cms_assets'];
+  const targetSub = allowedSub.indexOf(subFolderName) !== -1 ? subFolderName : 'manuscripts';
+
+  let subIter = rootFolder.getFoldersByName(targetSub);
+  return subIter.hasNext() ? subIter.next() : rootFolder.createFolder(targetSub);
+}
+
+// ============================================================================
+// 12. SPREADSHEET HELPER UTILITIES
+// ============================================================================
+
+function getSheet_(name) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    setupDatabase();
+    sheet = ss.getSheetByName(name);
+  }
+  return sheet;
+}
+
+function sheetToObjects_(sheet) {
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return [];
+
+  const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+  const headers = values[0];
+  const results = [];
+
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    // Lewati baris kosong total
+    if (row.every(function (cell) { return cell === '' || cell === null; })) continue;
+    const obj = {};
+    for (let j = 0; j < headers.length; j++) {
+      const val = row[j];
+      obj[headers[j]] = (val instanceof Date) ? val.toISOString() : val;
+    }
+    results.push(obj);
+  }
+  return results;
+}
+
+function findRowByField_(sheet, fieldName, value) {
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  if (lastRow < 2) return null;
+
+  const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+  const headers = values[0];
+  const colIdx = headers.indexOf(fieldName);
+  if (colIdx === -1) return null;
+
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][colIdx]) === String(value)) {
+      const obj = {};
+      headers.forEach(function (h, idx) {
+        const val = values[i][idx];
+        obj[h] = (val instanceof Date) ? val.toISOString() : val;
+      });
+      return { rowIndex: i + 1, obj: obj };
+    }
+  }
+  return null;
+}
+
+function appendObjectRow_(sheet, headers, obj) {
+  const row = headers.map(function (h) {
+    return obj[h] !== undefined && obj[h] !== null ? obj[h] : '';
+  });
+  sheet.appendRow(row);
+}
+
+function updateObjectRow_(sheet, headers, rowIndex, obj) {
+  const row = headers.map(function (h) {
+    return obj[h] !== undefined && obj[h] !== null ? obj[h] : '';
+  });
+  sheet.getRange(rowIndex, 1, 1, headers.length).setValues([row]);
+}
+
+function findUserById_(id) {
+  const found = findRowByField_(getSheet_(SHEETS.USERS), 'id', id);
+  return found ? found.obj : null;
+}
+
+function appendLog_(userId, action, details) {
+  try {
+    const sheet = getSheet_(SHEETS.LOGS);
+    appendObjectRow_(sheet, SCHEMA.Logs, {
+      id: generateId_('LOG'),
+      user_id: userId,
+      action: action,
+      details: details,
+      timestamp: new Date().toISOString()
+    });
+  } catch (e) {
+    // Jangan ganggu proses utama jika log gagal ditulis
+  }
+}
+
+function generateId_(prefix) {
+  const ts = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss');
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  return prefix + '-' + ts + '-' + rand;
+}
+
+function bytesToHex_(bytes) {
+  return bytes.map(function (b) {
+    const v = (b < 0 ? b + 256 : b).toString(16);
+    return v.length === 1 ? '0' + v : v;
+  }).join('');
+}

@@ -1,0 +1,80 @@
+/**
+ * ============================================================================
+ * KONFIGURASI UTAMA APLIKASI OJS PRODI SI UNINDRA (WHITE-LABEL CMS)
+ * ============================================================================
+ * Panduan Menghubungkan ke Backend Google Apps Script:
+ * 1. Deploy file `/backend-gas/Code.gs` sebagai Web App di Google Apps Script.
+ * 2. Salin URL Web App (berakhiran `/exec`), lalu tempelkan ke `GAS_WEB_APP_URL` di bawah.
+ * 3. Jika `GAS_WEB_APP_URL` masih kosong (''), aplikasi otomatis berjalan dalam
+ *    "Mode Demo Lokal (LocalStorage)" sehingga seluruh fitur tetap bisa diuji coba langsung!
+ */
+
+export const APP_CONFIG = {
+  // Tempelkan URL Web App Google Apps Script Anda di sini:
+  // Contoh: 'https://script.google.com/macros/s/AKfycbxxxxxxxxxxxxxxxxx/exec'
+  GAS_WEB_APP_URL: '',
+
+  // Kunci penyimpanan sesi & cache lokal
+  STORAGE_KEYS: {
+    TOKEN: 'ojs_unindra_token',
+    USER: 'ojs_unindra_user',
+    CMS_CACHE: 'ojs_unindra_cms_cache',
+    DEMO_DB: 'ojs_unindra_demo_db_v1',
+    TOUR_DONE_PREFIX: 'ojs_unindra_tour_done_'
+  },
+
+  // Batas ukuran file upload (8 MB agar nyaman dikirim Base64 ke GAS)
+  MAX_UPLOAD_SIZE_MB: 8,
+
+  // Nilai default White-Label CMS khas UNINDRA (terpakai sebelum sinkron dari sheet CMS_Config)
+  DEFAULT_CMS: {
+    site_name: 'Jurnal Sistem Informasi UNINDRA (JSI-UNINDRA)',
+    site_tagline: 'Open Journal Systems Terakreditasi - Program Studi Sistem Informasi',
+    institution_name: 'Universitas Indraprasta PGRI (UNINDRA)',
+    department_name: 'Program Studi Sistem Informasi - Fakultas Teknik dan Ilmu Komputer',
+    logo_url: 'assets/img/logo-unindra-default.svg',
+    primary_color: '#89CFF0',
+    secondary_color: '#0F2C59',
+    accent_color: '#F5B82E',
+    issn_online: '2988-XXXX (E-ISSN)',
+    issn_print: '2988-YYYY (P-ISSN)',
+    footer_text: '© 2026 Program Studi Sistem Informasi Universitas Indraprasta PGRI (UNINDRA). Diterbitkan dengan lisensi CC BY-SA 4.0.',
+    contact_email: 'jurnal.si@unindra.ac.id',
+    editorial_address: 'Jl. Raya Tengah No. 80, Gedong, Pasar Rebo, Jakarta Timur 13760, DKI Jakarta',
+    template_doc_url: 'https://docs.google.com/document/d/1TemplateJurnalSIUNINDRA/edit',
+    focus_scope: 'Sistem Informasi Manajemen, Rekayasa Perangkat Lunak, Data Science & Business Intelligence, Audit & Tata Kelola TI (COBIT/ITIL), E-Government, Enterprise Architecture, UI/UX, serta Kecerdasan Buatan Terapan.',
+    loa_signatory_name: "Bu Za'imatun",
+    loa_signatory_title: 'Ketua Program Studi Sistem Informasi / Editor-in-Chief',
+    loa_managing_name: 'Bu Dwi Marlina',
+    loa_managing_title: 'Sekretaris Program Studi / Managing Editor'
+  }
+};
+
+export const ROLE_LABELS = {
+  superadmin: 'Super Admin',
+  kaprodi: 'Kaprodi (Editor-in-Chief)',
+  sekprodi: 'Sekprodi (Managing Editor)',
+  editor: 'Section Editor',
+  reviewer: 'Mitra Bestari (Reviewer)',
+  author: 'Penulis (Author)'
+};
+
+export const SUBMISSION_STATUS = {
+  submitted: { label: 'Submitted', step: 1, color: 'bg-sky-100 text-sky-800 border-sky-200', desc: 'Naskah diterima sistem, menunggu pemeriksaan awal redaksi.' },
+  desk_eval: { label: 'Desk Evaluation', step: 2, color: 'bg-indigo-100 text-indigo-800 border-indigo-200', desc: 'Redaksi sedang memeriksa kesesuaian template & uji plagiasi.' },
+  under_review: { label: 'Under Review', step: 3, color: 'bg-amber-100 text-amber-800 border-amber-200', desc: 'Sedang dinilai secara Double-Blind oleh Mitra Bestari (Reviewer).' },
+  revision_required: { label: 'Revisi Diperlukan', step: 4, color: 'bg-orange-100 text-orange-800 border-orange-200', desc: 'Mohon perbaiki naskah sesuai catatan reviewer dan unggah revisi.' },
+  accepted: { label: 'Accepted (LoA Siap)', step: 5, color: 'bg-emerald-100 text-emerald-800 border-emerald-200', desc: 'Selamat! Naskah diterima. Anda dapat mengunduh LoA resmi.' },
+  published: { label: 'Published', step: 6, color: 'bg-green-700 text-white border-green-800', desc: 'Artikel telah terbit secara resmi pada portal jurnal.' },
+  rejected: { label: 'Ditolak (Rejected)', step: -1, color: 'bg-red-100 text-red-800 border-red-200', desc: 'Naskah belum dapat diterima pada edisi ini.' }
+};
+
+export const REVIEW_RECOMMENDATIONS = {
+  accept: { label: 'Accept Submission (Diterima)', color: 'bg-emerald-100 text-emerald-800' },
+  minor_revision: { label: 'Minor Revision (Revisi Kecil)', color: 'bg-amber-100 text-amber-800' },
+  major_revision: { label: 'Major Revision (Revisi Besar)', color: 'bg-orange-100 text-orange-800' },
+  reject: { label: 'Reject Submission (Ditolak)', color: 'bg-red-100 text-red-800' }
+};
+
+export const ADMIN_ROLES = ['superadmin', 'kaprodi', 'sekprodi'];
+export const EDITORIAL_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'editor'];

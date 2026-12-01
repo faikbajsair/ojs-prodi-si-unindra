@@ -1,0 +1,284 @@
+/* ==========================================================================
+   OJS PRODI SISTEM INFORMASI UNINDRA - WHITE-LABEL CMS STYLESHEET
+   Seluruh warna tema dikendalikan melalui CSS Variables agar bisa diubah
+   real-time dari Dashboard CMS White-Label tanpa menyentuh kode.
+   ========================================================================== */
+
+:root {
+  --cms-primary: #89CFF0;
+  --cms-primary-soft: #EBF7FD;
+  --cms-secondary: #0F2C59;
+  --cms-secondary-dark: #091B38;
+  --cms-accent: #F5B82E;
+  --cms-accent-hover: #E0A31C;
+  --cms-bg: #F8FAFC;
+  --cms-surface: #FFFFFF;
+  --cms-text: #111827;
+  --cms-muted: #64748B;
+  --cms-border: #E2E8F0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--cms-bg);
+  color: var(--cms-text);
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Dynamic White-Label Utility Classes */
+.bg-cms-primary { background-color: var(--cms-primary) !important; }
+.bg-cms-primary-soft { background-color: color-mix(in srgb, var(--cms-primary) 16%, white) !important; }
+.text-cms-primary { color: var(--cms-primary) !important; }
+.border-cms-primary { border-color: var(--cms-primary) !important; }
+
+.bg-cms-secondary { background-color: var(--cms-secondary) !important; }
+.text-cms-secondary { color: var(--cms-secondary) !important; }
+.border-cms-secondary { border-color: var(--cms-secondary) !important; }
+
+.bg-cms-accent { background-color: var(--cms-accent) !important; }
+.bg-cms-accent:hover { filter: brightness(0.94); }
+.text-cms-accent { color: var(--cms-accent) !important; }
+.border-cms-accent { border-color: var(--cms-accent) !important; }
+
+/* Hero Gradient Khas UNINDRA (Academic Navy + Sky Blue Shield Glow) */
+.hero-unindra {
+  background:
+    radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--cms-primary) 38%, transparent) 0%, transparent 48%),
+    radial-gradient(circle at 12% 85%, color-mix(in srgb, var(--cms-accent) 22%, transparent) 0%, transparent 42%),
+    linear-gradient(135deg, var(--cms-secondary) 0%, color-mix(in srgb, var(--cms-secondary) 84%, black) 100%);
+}
+
+/* Glass & Academic Cards */
+.academic-card {
+  background: var(--cms-surface);
+  border: 1px solid var(--cms-border);
+  border-radius: 1rem;
+  box-shadow: 0 2px 10px rgba(15, 44, 89, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.academic-card:hover {
+  box-shadow: 0 10px 26px rgba(15, 44, 89, 0.09);
+  border-color: color-mix(in srgb, var(--cms-primary) 65%, var(--cms-border));
+}
+
+/* Buttons */
+.btn-primary-cms {
+  background-color: var(--cms-secondary);
+  color: #FFFFFF;
+  transition: all 0.18s ease;
+}
+.btn-primary-cms:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.btn-accent-cms {
+  background-color: var(--cms-accent);
+  color: var(--cms-secondary);
+  font-weight: 700;
+  transition: all 0.18s ease;
+}
+.btn-accent-cms:hover {
+  filter: brightness(0.95);
+  transform: translateY(-1px);
+}
+
+/* Visual Status Tracker (Author Submission Pipeline) */
+.status-stepper {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  position: relative;
+  gap: 0.25rem;
+}
+
+.status-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+
+.status-step::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  left: -50%;
+  width: 100%;
+  height: 3px;
+  background: #E2E8F0;
+  z-index: -1;
+}
+
+.status-step:first-child::before {
+  display: none;
+}
+
+.status-step.completed::before,
+.status-step.active::before {
+  background: var(--cms-secondary);
+}
+
+.status-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 2px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #64748B;
+  transition: all 0.2s ease;
+}
+
+.status-step.completed .status-dot {
+  background: var(--cms-secondary);
+  border-color: var(--cms-secondary);
+  color: #FFFFFF;
+}
+
+.status-step.active .status-dot {
+  background: var(--cms-accent);
+  border-color: var(--cms-secondary);
+  color: var(--cms-secondary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cms-accent) 30%, transparent);
+}
+
+.status-step.rejected .status-dot {
+  background: #DC2626;
+  border-color: #DC2626;
+  color: #FFFFFF;
+}
+
+/* Sidebar Navigation */
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.95rem;
+  border-radius: 0.75rem;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.16s ease;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+
+.sidebar-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+}
+
+.sidebar-link.active {
+  background: var(--cms-accent);
+  color: var(--cms-secondary);
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+}
+
+/* Interactive Guided Tour Spotlight (Anti-Bingung) */
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 27, 56, 0.62);
+  z-index: 9990;
+  transition: opacity 0.2s ease;
+}
+
+.tour-highlight {
+  position: relative !important;
+  z-index: 9995 !important;
+  box-shadow: 0 0 0 4px var(--cms-accent), 0 0 0 9999px rgba(9, 27, 56, 0.56) !important;
+  border-radius: 0.75rem !important;
+  background-color: var(--cms-surface);
+}
+
+.tour-popover {
+  position: fixed;
+  z-index: 9999;
+  width: min(360px, calc(100vw - 2rem));
+  background: #FFFFFF;
+  border-radius: 1rem;
+  border: 2px solid var(--cms-accent);
+  box-shadow: 0 20px 50px rgba(15, 44, 89, 0.35);
+  padding: 1.25rem;
+  animation: fadeScaleIn 0.2s ease;
+}
+
+/* Toast Notification */
+.toast-item {
+  animation: slideInRight 0.25s ease forwards;
+}
+
+@keyframes fadeScaleIn {
+  from { opacity: 0; transform: scale(0.95) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Modal Backdrop */
+.modal-backdrop {
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+/* Scrollbar halus */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Print Layout for LoA & E-Sertifikat Fallback */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-document,
+  #printable-document * {
+    visibility: visible;
+  }
+  #printable-document {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    box-shadow: none !important;
+  }
+}
