@@ -109,6 +109,7 @@ const ADMIN_ROLES = ['superadmin', 'kaprodi', 'sekprodi'];
 const EDITORIAL_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'editor'];
 
 const DRIVE_ROOT_FOLDER_NAME = 'OJS_SI_UNINDRA_STORAGE';
+const DRIVE_ROOT_FOLDER_ID = '16wFfxANWP6FeYNk-sP6b5GLTQJUzwDyg';
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 jam
 const AUTH_DOMAIN_PEPPER = 'SEMNASRISTEKSI::UNINDRA::AUTH::V2';
 const PASSWORD_STRETCH_ROUNDS = 2000;
@@ -1560,15 +1561,25 @@ function handleUploadFile_(token, payload) {
 }
 
 function getOrCreateDriveStorageFolder_(subFolderName) {
-  let rootIter = DriveApp.getFoldersByName(DRIVE_ROOT_FOLDER_NAME);
-  let rootFolder = rootIter.hasNext()
-    ? rootIter.next()
-    : DriveApp.createFolder(DRIVE_ROOT_FOLDER_NAME);
+  let rootFolder = null;
+  if (typeof DRIVE_ROOT_FOLDER_ID !== 'undefined' && DRIVE_ROOT_FOLDER_ID) {
+    try {
+      rootFolder = DriveApp.getFolderById(DRIVE_ROOT_FOLDER_ID);
+    } catch (e) {
+      rootFolder = null;
+    }
+  }
+  if (!rootFolder) {
+    const rootIter = DriveApp.getFoldersByName(DRIVE_ROOT_FOLDER_NAME);
+    rootFolder = rootIter.hasNext()
+      ? rootIter.next()
+      : DriveApp.createFolder(DRIVE_ROOT_FOLDER_NAME);
+  }
 
   const allowedSub = ['manuscripts', 'published_pdfs', 'plagiarism_reports', 'reviews', 'cms_assets'];
   const targetSub = allowedSub.indexOf(subFolderName) !== -1 ? subFolderName : 'manuscripts';
 
-  let subIter = rootFolder.getFoldersByName(targetSub);
+  const subIter = rootFolder.getFoldersByName(targetSub);
   return subIter.hasNext() ? subIter.next() : rootFolder.createFolder(targetSub);
 }
 
