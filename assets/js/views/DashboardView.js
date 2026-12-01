@@ -1,4 +1,4 @@
-import { ROLE_LABELS, SUBMISSION_STATUS, REVIEW_RECOMMENDATIONS, ADMIN_ROLES, EDITORIAL_ROLES } from '../config.js';
+import { ROLE_LABELS, SUBMISSION_STATUS, REVIEW_RECOMMENDATIONS, ADMIN_ROLES, EDITORIAL_ROLES, ACTIVITY_ACTION_META } from '../config.js';
 import { UiComponents } from './UiComponents.js';
 
 /**
@@ -22,6 +22,7 @@ export class DashboardView {
       { id: 'editorial-issues', label: 'Volume & Nomor (Issues)', icon: '📚', visible: isEditorial },
       { id: 'admin-users', label: 'Manajemen Pengguna', icon: '👥', visible: isAdmin },
       { id: 'admin-cms', label: 'White-Label CMS', icon: '🎨', visible: isAdmin },
+      { id: 'admin-logs', label: 'Log Aktivitas', icon: '🛡️', visible: isAdmin },
       { id: 'profile', label: 'Profil & Keamanan', icon: '⚙️', visible: true }
     ];
 
@@ -142,20 +143,30 @@ export class DashboardView {
           </div>
 
           <div class="academic-card p-5 space-y-3">
-            <h3 class="font-bold text-cms-secondary">${logs && logs.length ? 'Log Aktivitas Sistem Terbaru' : 'Panduan Cepat Pengguna'}</h3>
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-bold text-cms-secondary">${logs && logs.length ? 'Aktivitas Pengguna Terbaru' : 'Panduan Cepat Pengguna'}</h3>
+              ${
+                logs && logs.length
+                  ? `<button type="button" data-quick-nav="admin-logs" class="text-xs font-bold text-cms-secondary underline">Monitor Lengkap →</button>`
+                  : ''
+              }
+            </div>
             ${
               logs && logs.length
                 ? `<div class="space-y-2 max-h-64 overflow-y-auto pr-1">
                     ${logs
-                      .slice(0, 8)
+                      .slice(0, 6)
                       .map(
                         (l) => `
-                      <div class="text-xs p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-start justify-between gap-2">
-                        <div>
-                          <span class="font-bold text-cms-secondary">[${UiComponents.escapeHtml(l.action)}]</span>
-                          <span class="text-slate-600">${UiComponents.escapeHtml(l.details)}</span>
+                      <div class="text-xs p-2.5 rounded-lg bg-slate-50 border border-slate-100 space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="font-bold text-slate-900 truncate">${UiComponents.escapeHtml(l.user_name || l.user_id)}</span>
+                            ${UiComponents.renderActionBadge(l.action)}
+                          </div>
+                          <span class="text-[10px] text-slate-400 shrink-0">${UiComponents.formatRelativeTime(l.timestamp)}</span>
                         </div>
-                        <span class="text-[10px] text-slate-400 shrink-0">${UiComponents.formatDate(l.timestamp)}</span>
+                        <div class="text-slate-600 line-clamp-2">${UiComponents.escapeHtml(l.details)}</div>
                       </div>`
                       )
                       .join('')}
@@ -764,7 +775,210 @@ export class DashboardView {
   }
 
   // ==========================================================================
-  // 9. PROFILE TAB
+  // 9. ADMIN: ACTIVITY LOG & LIVE ACTIVE USERS MONITOR
+  // ==========================================================================
+  static renderAdminLogs(data) {
+    const logs = data.logs || [];
+    const activeUsers = data.activeUsers || [];
+    const onlineCount = activeUsers.filter((u) => u.presence_status === 'online').length;
+    const todayDate = new Date().toDateString();
+    const todayCount = logs.filter((l) => l.timestamp && new Date(l.timestamp).toDateString() === todayDate).length;
+    const securityCount = logs.filter((l) => ['LOGIN_LOCKOUT', 'DELETE_SUBMISSION'].includes(l.action)).length;
+
+    return `
+      <div class="space-y-6">
+        <!-- Header -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-cms-secondary">Log Aktivitas &amp; Monitoring Pengguna Aktif</h2>
+            <p class="text-xs text-slate-500">Pantau siapa saja yang sedang beraktivitas di sistem beserta jejak audit lengkap secara real-time.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-refresh-logs" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-cms-secondary text-cms-secondary hover:bg-cms-primary-soft transition">
+              ↻ Refresh Live
+            </button>
+            <button type="button" id="btn-export-logs-csv" class="px-4 py-2 rounded-xl text-xs font-bold btn-accent-cms">
+              ⬇ Export Audit CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Ringkas -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="academic-card p-4 border border-emerald-200 bg-emerald-50/70">
+            <div class="flex items-center gap-2 text-xs font-bold text-emerald-800">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              Sedang Online
+            </div>
+            <div class="text-2xl font-extrabold text-emerald-900 mt-1.5">${onlineCount} <span class="text-xs font-semibold opacity-75">pengguna</span></div>
+          </div>
+          <div class="academic-card p-4 border border-sky-200 bg-sky-50/70">
+            <div class="text-xs font-bold text-sky-800">Aktif (30 Menit Terakhir)</div>
+            <div class="text-2xl font-extrabold text-sky-900 mt-1.5">${activeUsers.length} <span class="text-xs font-semibold opacity-75">pengguna</span></div>
+          </div>
+          <div class="academic-card p-4 border border-indigo-200 bg-indigo-50/70">
+            <div class="text-xs font-bold text-indigo-800">Aktivitas Hari Ini</div>
+            <div class="text-2xl font-extrabold text-indigo-900 mt-1.5">${todayCount} <span class="text-xs font-semibold opacity-75">kejadian</span></div>
+          </div>
+          <div class="academic-card p-4 border ${securityCount > 0 ? 'border-red-200 bg-red-50/70' : 'border-slate-200 bg-slate-50'}">
+            <div class="text-xs font-bold ${securityCount > 0 ? 'text-red-800' : 'text-slate-600'}">Event Keamanan / Hapus</div>
+            <div class="text-2xl font-extrabold ${securityCount > 0 ? 'text-red-900' : 'text-slate-800'} mt-1.5">${securityCount}</div>
+          </div>
+        </div>
+
+        <!-- PANEL 1: SIAPA YANG SEDANG BERAKTIVITAS SEKARANG -->
+        <div class="academic-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-cms-secondary">Siapa yang Sedang Beraktivitas Sekarang</h3>
+              <p class="text-[11px] text-slate-500">Menampilkan pengguna yang sedang membuka dashboard beserta aktivitas/halaman terakhir mereka.</p>
+            </div>
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              ● Live Presence Aktif
+            </span>
+          </div>
+
+          <div id="live-active-users-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${this.renderActiveUsersCards(activeUsers)}
+          </div>
+        </div>
+
+        <!-- PANEL 2: TABEL AUDIT TRAIL LENGKAP -->
+        <div class="academic-card overflow-hidden">
+          <div class="p-4 border-b border-slate-200 bg-slate-50 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-cms-secondary">Riwayat Log Aktivitas Lengkap (${logs.length})</h3>
+              <p class="text-[11px] text-slate-500">Audit trail seluruh aksi login, submit naskah, review, penerbitan LoA, hingga perubahan CMS.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input
+                type="search"
+                id="log-search-input"
+                placeholder="Cari nama, username, atau aktivitas..."
+                class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white w-56 focus:outline-none focus:ring-2 focus:ring-[var(--cms-primary)]"
+              />
+              <select id="log-action-filter" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white font-semibold">
+                <option value="">Semua Aksi</option>
+                ${Object.entries(ACTIVITY_ACTION_META)
+                  .map(([k, v]) => `<option value="${k}">${UiComponents.escapeHtml(v.label)}</option>`)
+                  .join('')}
+              </select>
+              <select id="log-role-filter" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white font-semibold">
+                <option value="">Semua Peran</option>
+                ${Object.entries(ROLE_LABELS)
+                  .map(([k, v]) => `<option value="${k}">${UiComponents.escapeHtml(v)}</option>`)
+                  .join('')}
+                <option value="system">Sistem</option>
+                <option value="security">Keamanan</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-600 uppercase text-[11px]">
+                  <th class="py-3 px-4">Waktu</th>
+                  <th class="py-3 px-3">Pengguna &amp; Peran</th>
+                  <th class="py-3 px-3">Kategori Aksi</th>
+                  <th class="py-3 px-4">Rincian Aktivitas</th>
+                </tr>
+              </thead>
+              <tbody id="activity-logs-tbody" class="divide-y divide-slate-100">
+                ${this.renderActivityLogRows(logs)}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  static renderActiveUsersCards(activeUsers) {
+    if (!activeUsers || !activeUsers.length) {
+      return `<div class="col-span-full text-center py-6 text-xs text-slate-500">Belum ada pengguna lain yang terdeteksi aktif dalam 30 menit terakhir.</div>`;
+    }
+
+    return activeUsers
+      .map((u) => {
+        const isOnline = u.presence_status === 'online';
+        const initials = (u.full_name || 'U')
+          .split(' ')
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w[0].toUpperCase())
+          .join('');
+        return `
+          <div class="p-3.5 rounded-xl border ${isOnline ? 'border-emerald-200 bg-emerald-50/35' : 'border-slate-200 bg-slate-50/70'} flex items-start gap-3">
+            <div class="relative shrink-0">
+              <div class="w-10 h-10 rounded-xl bg-cms-secondary text-white font-extrabold text-xs flex items-center justify-center">
+                ${UiComponents.escapeHtml(initials)}
+              </div>
+              <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'}" title="${isOnline ? 'Sedang Online' : 'Idle'}"></span>
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-bold text-xs text-slate-900 truncate">${UiComponents.escapeHtml(u.full_name)}</div>
+                <span class="text-[10px] font-semibold ${isOnline ? 'text-emerald-700' : 'text-amber-700'} shrink-0">
+                  ${isOnline ? 'Online' : 'Idle'}
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${UiComponents.renderRoleBadge(u.role)}
+                <span class="text-[10px] font-mono text-slate-400">@${UiComponents.escapeHtml(u.username)}</span>
+              </div>
+              <div class="text-[11px] text-slate-700 bg-white/90 border border-slate-200/80 rounded-lg px-2.5 py-1.5 mt-1">
+                <span class="font-semibold text-cms-secondary">Aktivitas:</span> ${UiComponents.escapeHtml(u.activity || 'Mengakses Dashboard')}
+              </div>
+              <div class="text-[10px] text-slate-400">Terakhir aktif: ${UiComponents.formatRelativeTime(u.last_seen)}</div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  static renderActivityLogRows(logs) {
+    if (!logs || !logs.length) {
+      return `<tr><td colspan="4" class="py-8 text-center text-slate-500">Tidak ada riwayat aktivitas yang sesuai dengan filter.</td></tr>`;
+    }
+
+    return logs
+      .map((l) => {
+        const roleBadge =
+          l.user_role === 'system'
+            ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">Sistem</span>'
+            : l.user_role === 'security'
+            ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">Keamanan</span>'
+            : UiComponents.renderRoleBadge(l.user_role);
+
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="font-semibold text-slate-800">${UiComponents.formatDateTime(l.timestamp)}</div>
+              <div class="text-[10px] text-slate-400">${UiComponents.formatRelativeTime(l.timestamp)}</div>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <div class="font-bold text-slate-900">${UiComponents.escapeHtml(l.user_name || l.user_id)}</div>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                ${roleBadge}
+                ${l.username ? `<span class="text-[10px] font-mono text-slate-400">@${UiComponents.escapeHtml(l.username)}</span>` : ''}
+              </div>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              ${UiComponents.renderActionBadge(l.action)}
+            </td>
+            <td class="py-3 px-4 text-slate-700 max-w-md leading-relaxed">
+              ${UiComponents.escapeHtml(l.details)}
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+  }
+
+  // ==========================================================================
+  // 10. PROFILE TAB
   // ==========================================================================
   static renderProfile(user) {
     return `

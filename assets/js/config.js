@@ -18,7 +18,7 @@ export const APP_CONFIG = {
   STORAGE_KEYS: {
     SESSION_ENC: '__srk_session_enc_v3',
     CMS_CACHE: '__srk_cms_enc_v3',
-    DEMO_DB: '__srk_db_enc_v3',
+    DEMO_DB: '__srk_db_enc_v4',
     TOUR_DONE_PREFIX: '__srk_tour_',
     LEGACY_KEYS: [
       'ojs_unindra_token',
@@ -26,7 +26,8 @@ export const APP_CONFIG = {
       'ojs_unindra_cms_cache',
       'ojs_unindra_demo_db_v1',
       'semnasristeksi_cms_cache_v2',
-      'semnasristeksi_demo_db_v2'
+      'semnasristeksi_demo_db_v2',
+      '__srk_db_enc_v3'
     ]
   },
 
@@ -88,3 +89,27 @@ export const REVIEW_RECOMMENDATIONS = {
 
 export const ADMIN_ROLES = ['superadmin', 'kaprodi', 'sekprodi'];
 export const EDITORIAL_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'editor'];
+
+export const ACTIVITY_ACTION_META = {
+  LOGIN: { label: 'Login', color: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+  LOGOUT: { label: 'Logout', color: 'bg-slate-100 text-slate-700 border-slate-200' },
+  REGISTER: { label: 'Registrasi Akun', color: 'bg-teal-100 text-teal-800 border-teal-200' },
+  CREATE_SUBMISSION: { label: 'Submit Naskah', color: 'bg-sky-100 text-sky-800 border-sky-200' },
+  SUBMIT_REVISION: { label: 'Unggah Revisi', color: 'bg-orange-100 text-orange-800 border-orange-200' },
+  UPDATE_SUBMISSION: { label: 'Keputusan Editorial', color: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
+  DELETE_SUBMISSION: { label: 'Hapus Naskah', color: 'bg-red-100 text-red-800 border-red-200' },
+  ASSIGN_REVIEWER: { label: 'Tugaskan Reviewer', color: 'bg-violet-100 text-violet-800 border-violet-200' },
+  SUBMIT_REVIEW: { label: 'Selesai Review', color: 'bg-amber-100 text-amber-900 border-amber-200' },
+  CREATE_ISSUE: { label: 'Buat Edisi', color: 'bg-blue-100 text-blue-800 border-blue-200' },
+  UPDATE_ISSUE: { label: 'Update Edisi', color: 'bg-blue-100 text-blue-800 border-blue-200' },
+  CREATE_USER: { label: 'Tambah Pengguna', color: 'bg-cyan-100 text-cyan-800 border-cyan-200' },
+  UPDATE_USER: { label: 'Edit Pengguna', color: 'bg-cyan-100 text-cyan-800 border-cyan-200' },
+  UPDATE_PROFILE: { label: 'Update Profil', color: 'bg-slate-100 text-slate-700 border-slate-200' },
+  UPDATE_CMS: { label: 'Update CMS', color: 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200' },
+  UPLOAD_FILE: { label: 'Upload Drive', color: 'bg-sky-100 text-sky-800 border-sky-200' },
+  DOWNLOAD_LOA: { label: 'Unduh LoA', color: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
+  DOWNLOAD_CERT: { label: 'Unduh E-Sertifikat', color: 'bg-amber-100 text-amber-900 border-amber-300' },
+  EXPORT_LOGS: { label: 'Ekspor Log CSV', color: 'bg-slate-100 text-slate-800 border-slate-300' },
+  LOGIN_LOCKOUT: { label: 'Blokir Brute-Force', color: 'bg-red-100 text-red-800 border-red-300' },
+  SETUP_DATABASE: { label: 'Setup Sistem', color: 'bg-slate-100 text-slate-700 border-slate-200' }
+};

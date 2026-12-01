@@ -89,6 +89,7 @@ export class ApiService {
     const decrypted = await SecurityCrypto.getSecureItem(APP_CONFIG.STORAGE_KEYS.DEMO_DB, false);
     if (decrypted && Array.isArray(decrypted.Users)) {
       if (!Array.isArray(decrypted.Sessions)) decrypted.Sessions = [];
+      if (!Array.isArray(decrypted.ActivePresence)) decrypted.ActivePresence = [];
       return decrypted;
     }
     const seed = getInitialDemoDatabase();
@@ -142,6 +143,54 @@ export class ApiService {
       details,
       timestamp: new Date().toISOString()
     });
+  }
+
+  static _touchDemoPresence(db, user, activityLabel) {
+    const nowMs = Date.now();
+    db.ActivePresence = (db.ActivePresence || []).filter(
+      (p) => p.user_id !== user.id && nowMs - (p.last_seen_ms || 0) <= 30 * 60 * 1000
+    );
+    db.ActivePresence.unshift({
+      user_id: user.id,
+      username: user.username,
+      full_name: user.full_name,
+      role: user.role,
+      activity: String(activityLabel || 'Aktif di Dashboard').slice(0, 120),
+      last_seen: new Date(nowMs).toISOString(),
+      last_seen_ms: nowMs
+    });
+  }
+
+  static _getDemoActiveUsers(db) {
+    const nowMs = Date.now();
+    return (db.ActivePresence || [])
+      .filter((p) => nowMs - (p.last_seen_ms || 0) <= 30 * 60 * 1000)
+      .map((p) => ({
+        ...p,
+        presence_status: nowMs - (p.last_seen_ms || 0) <= 5 * 60 * 1000 ? 'online' : 'idle'
+      }))
+      .sort((a, b) => (b.last_seen_ms || 0) - (a.last_seen_ms || 0));
+  }
+
+  static _enrichDemoLogs(db, userMap) {
+    return [...(db.Logs || [])]
+      .slice(-200)
+      .reverse()
+      .map((l) => {
+        const u = userMap[l.user_id] || null;
+        return {
+          ...l,
+          user_name: u
+            ? u.full_name
+            : l.user_id === 'SYSTEM'
+            ? 'Sistem Otomatis'
+            : l.user_id === 'SECURITY'
+            ? 'Sistem Keamanan'
+            : l.user_id,
+          username: u ? u.username : String(l.user_id || '').toLowerCase(),
+          user_role: u ? u.role : l.user_id === 'SECURITY' ? 'security' : 'system'
+        };
+      });
   }
 
   static async _handleDemoRequest(action, payload = {}) {
@@ -212,12 +261,62 @@ export class ApiService {
           throw new Error('Akun Anda sedang dinonaktifkan.');
         }
         const token = this._createDemoSessionToken(db, user.id);
-        this._appendDemoLog(db, user.id, 'LOGIN', `User ${user.username} login (Encrypted Session).`);
+        this._touchDemoPresence(db, user, 'Baru saja masuk (Dashboard)');
+        this._appendDemoLog(db, user.id, 'LOGIN', `User ${user.full_name} (${user.username}) berhasil login.`);
         await this._saveDemoDb(db);
         return {
           success: true,
           token,
           user: this._sanitizeUser(user)
+        };
+      }
+
+      case 'logout': {
+        try {
+          const user = this._getDemoUserByToken(db);
+          db.ActivePresence = (db.ActivePresence || []).filter((p) => p.user_id !== user.id);
+          db.Sessions = (db.Sessions || []).filter((s) => s.token !== this.getToken());
+          this._appendDemoLog(db, user.id, 'LOGOUT', `User ${user.full_name} (${user.username}) keluar dari sistem.`);
+          await this._saveDemoDb(db);
+        } catch {
+          // ignore
+        }
+        return { success: true, message: 'Logout berhasil.' };
+      }
+
+      case 'heartbeat': {
+        const user = this._getDemoUserByToken(db);
+        this._touchDemoPresence(db, user, payload.activity || 'Mengakses Dashboard');
+        await this._saveDemoDb(db);
+        return {
+          success: true,
+          data: {
+            activeUsers: ADMIN_ROLES.includes(user.role) ? this._getDemoActiveUsers(db) : []
+          }
+        };
+      }
+
+      case 'logClientActivity': {
+        const user = this._getDemoUserByToken(db);
+        const allowed = ['DOWNLOAD_LOA', 'DOWNLOAD_CERT', 'EXPORT_LOGS', 'VIEW_ARTICLE_ADMIN'];
+        const act = String(payload.action || '').toUpperCase();
+        if (!allowed.includes(act)) throw new Error('Tipe log tidak diizinkan.');
+        this._appendDemoLog(db, user.id, act, String(payload.details || '').slice(0, 260));
+        await this._saveDemoDb(db);
+        return { success: true };
+      }
+
+      case 'getActivityLogs': {
+        const user = this._getDemoUserByToken(db);
+        if (!ADMIN_ROLES.includes(user.role)) throw new Error('Akses ditolak.');
+        const allUsers = db.Users.map((u) => this._sanitizeUser(u));
+        const userMap = Object.fromEntries(allUsers.map((u) => [u.id, u]));
+        return {
+          success: true,
+          data: {
+            logs: this._enrichDemoLogs(db, userMap),
+            activeUsers: this._getDemoActiveUsers(db)
+          }
         };
       }
 
@@ -335,6 +434,9 @@ export class ApiService {
           total_issues: db.Issues.length
         };
 
+        this._touchDemoPresence(db, currentUser, 'Membuka Dashboard');
+        await this._saveDemoDb(db);
+
         return {
           success: true,
           data: {
@@ -346,7 +448,8 @@ export class ApiService {
             reviews,
             reviewers,
             users: isAdmin ? allUsers : [],
-            logs: isAdmin ? [...db.Logs].slice(-30).reverse() : []
+            logs: isAdmin ? this._enrichDemoLogs(db, userMap) : [],
+            activeUsers: isAdmin ? this._getDemoActiveUsers(db) : []
           }
         };
       }

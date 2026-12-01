@@ -64,6 +64,11 @@ export class GuidedTourView {
           selector: '[data-nav-tab="admin-cms"]',
           title: 'White-Label CMS (Tanpa Coding)',
           body: 'Ganti Nama Jurnal, Logo Kampus, Warna Tema, ISSN, dan Link Template secara real-time untuk kustomisasi instansi Anda.'
+        },
+        {
+          selector: '[data-nav-tab="admin-logs"]',
+          title: 'Log Aktivitas & Monitoring Live',
+          body: 'Pantau siapa saja yang sedang online/beraktivitas di sistem, telusuri riwayat audit trail, dan ekspor laporan CSV.'
         }
       ]
     };

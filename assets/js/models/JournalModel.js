@@ -16,6 +16,33 @@ export class JournalModel {
     return res.data;
   }
 
+  // --- Activity Monitoring & Live Presence ---
+  static async sendHeartbeat(activity) {
+    const res = await ApiService.post('heartbeat', { activity });
+    return res.data;
+  }
+
+  static async logActivity(action, details) {
+    try {
+      return await ApiService.post('logClientActivity', { action, details });
+    } catch {
+      return null;
+    }
+  }
+
+  static async getActivityLogs() {
+    const res = await ApiService.post('getActivityLogs');
+    return res.data;
+  }
+
+  static async notifyLogout() {
+    try {
+      await ApiService.post('logout');
+    } catch {
+      // Abaikan error jaringan saat logout
+    }
+  }
+
   // --- Submissions ---
   static async createSubmission(payload) {
     return ApiService.post('createSubmission', {

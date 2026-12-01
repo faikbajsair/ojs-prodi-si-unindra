@@ -1,4 +1,4 @@
-import { SUBMISSION_STATUS, ROLE_LABELS, REVIEW_RECOMMENDATIONS } from '../config.js';
+import { SUBMISSION_STATUS, ROLE_LABELS, REVIEW_RECOMMENDATIONS, ACTIVITY_ACTION_META } from '../config.js';
 
 /**
  * Komponen UI Reusable: XSS Escape, Toast, Modal, Status Badge, Visual Stepper, Citation Generator
@@ -25,6 +25,44 @@ export class UiComponents {
     } catch {
       return isoStr;
     }
+  }
+
+  static formatDateTime(isoStr) {
+    if (!isoStr) return '-';
+    try {
+      const d = new Date(isoStr);
+      return d.toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    } catch {
+      return isoStr;
+    }
+  }
+
+  static formatRelativeTime(isoStr) {
+    if (!isoStr) return '-';
+    const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000));
+    if (diffSec < 45) return 'Baru saja';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin} menit lalu`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr} jam lalu`;
+    const diffDay = Math.floor(diffHr / 24);
+    return `${diffDay} hari lalu`;
+  }
+
+  static renderActionBadge(action) {
+    const key = String(action || '').toUpperCase();
+    const meta = ACTIVITY_ACTION_META[key] || {
+      label: key || 'AKTIVITAS',
+      color: 'bg-slate-100 text-slate-700 border-slate-200'
+    };
+    return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${meta.color}">${this.escapeHtml(meta.label)}</span>`;
   }
 
   static renderStatusBadge(status) {

@@ -17,6 +17,44 @@ class DashboardController {
     this.data = null;
     this.activeTab = 'overview';
     this.wizardUploadedUrl = '';
+    this.heartbeatTimer = null;
+  }
+
+  getActivityLabelForTab(tabId) {
+    const map = {
+      overview: 'Melihat Ringkasan Dashboard',
+      'author-submit': 'Mengisi Submission Wizard (Submit Naskah)',
+      'author-submissions': 'Memantau Naskah Saya & Status LoA',
+      'reviewer-queue': 'Meninjau Tugas Review (Double-Blind)',
+      'editorial-submissions': 'Mengelola Manajemen Naskah Editorial',
+      'editorial-issues': 'Mengelola Volume & Nomor (Issues)',
+      'admin-users': 'Mengelola Manajemen Pengguna & Dosen',
+      'admin-cms': 'Mengedit Tampilan White-Label CMS',
+      'admin-logs': 'Memantau Log Aktivitas & Pengguna Aktif',
+      profile: 'Mengedit Profil & Keamanan Akun'
+    };
+    return map[tabId] || 'Aktif di Dashboard SemnasRistekSI';
+  }
+
+  startPresenceHeartbeat() {
+    if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+    const beat = async () => {
+      if (!AuthModel.isAuthenticated()) return;
+      try {
+        const res = await JournalModel.sendHeartbeat(this.getActivityLabelForTab(this.activeTab));
+        if (this.data && res && Array.isArray(res.activeUsers)) {
+          this.data.activeUsers = res.activeUsers;
+          if (this.activeTab === 'admin-logs') {
+            const grid = document.getElementById('live-active-users-grid');
+            if (grid) grid.innerHTML = DashboardView.renderActiveUsersCards(res.activeUsers);
+          }
+        }
+      } catch {
+        // Silent heartbeat failure
+      }
+    };
+    beat();
+    this.heartbeatTimer = setInterval(beat, 45000);
   }
 
   async init() {
@@ -49,6 +87,7 @@ class DashboardController {
 
     this.bindGlobalEvents();
     await this.loadDashboardData(true);
+    this.startPresenceHeartbeat();
   }
 
   async loadDashboardData(isFirstLoad = false) {
@@ -118,6 +157,10 @@ class DashboardController {
         contentEl.innerHTML = DashboardView.renderAdminCms(this.data);
         this.bindCmsEditor();
         break;
+      case 'admin-logs':
+        contentEl.innerHTML = DashboardView.renderAdminLogs(this.data);
+        this.bindActivityLogsPanel();
+        break;
       case 'profile':
         contentEl.innerHTML = DashboardView.renderProfile(this.data.user);
         this.bindProfileForm();
@@ -135,6 +178,18 @@ class DashboardController {
     window.history.replaceState(null, '', `#${tabId}`);
     this.renderActiveView();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Perbarui status aktivitas user secara real-time untuk monitor Live Presence
+    JournalModel.sendHeartbeat(this.getActivityLabelForTab(tabId))
+      .then((res) => {
+        if (this.data && res && Array.isArray(res.activeUsers)) {
+          this.data.activeUsers = res.activeUsers;
+          if (this.activeTab === 'admin-logs') {
+            const grid = document.getElementById('live-active-users-grid');
+            if (grid) grid.innerHTML = DashboardView.renderActiveUsersCards(res.activeUsers);
+          }
+        }
+      })
+      .catch(() => {});
   }
 
   toggleMobileSidebar(open) {
@@ -836,6 +891,81 @@ class DashboardController {
   }
 
   // ==========================================================================
+  // ADMIN: ACTIVITY LOGS FILTER, LIVE REFRESH & EXPORT CSV
+  // ==========================================================================
+  bindActivityLogsPanel() {
+    const searchEl = document.getElementById('log-search-input');
+    const actionEl = document.getElementById('log-action-filter');
+    const roleEl = document.getElementById('log-role-filter');
+    const tbody = document.getElementById('activity-logs-tbody');
+
+    const getFilteredLogs = () => {
+      const q = String(searchEl?.value || '').trim().toLowerCase();
+      const act = String(actionEl?.value || '');
+      const role = String(roleEl?.value || '');
+      return (this.data?.logs || []).filter((l) => {
+        if (act && l.action !== act) return false;
+        if (role && l.user_role !== role) return false;
+        if (q) {
+          const hay = `${l.user_name || ''} ${l.username || ''} ${l.action || ''} ${l.details || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    };
+
+    const applyFilter = () => {
+      if (tbody) tbody.innerHTML = DashboardView.renderActivityLogRows(getFilteredLogs());
+    };
+
+    searchEl?.addEventListener('input', applyFilter);
+    actionEl?.addEventListener('change', applyFilter);
+    roleEl?.addEventListener('change', applyFilter);
+
+    document.getElementById('btn-refresh-logs')?.addEventListener('click', async () => {
+      UiComponents.setLoading(true, 'Memperbarui log aktivitas live...');
+      try {
+        const fresh = await JournalModel.getActivityLogs();
+        this.data.logs = fresh.logs || [];
+        this.data.activeUsers = fresh.activeUsers || [];
+        this.renderActiveView();
+        UiComponents.showToast('Log aktivitas & daftar pengguna aktif diperbarui!', 'success');
+      } catch (err) {
+        UiComponents.showToast(err.message, 'error');
+      } finally {
+        UiComponents.setLoading(false);
+      }
+    });
+
+    document.getElementById('btn-export-logs-csv')?.addEventListener('click', async () => {
+      const rows = getFilteredLogs();
+      if (!rows.length) {
+        UiComponents.showToast('Tidak ada data log untuk diekspor.', 'warning');
+        return;
+      }
+      const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const header = ['ID', 'Waktu', 'Nama Pengguna', 'Username', 'Peran', 'Kategori Aksi', 'Rincian Aktivitas'];
+      const lines = [
+        header.map(escCsv).join(','),
+        ...rows.map((r) =>
+          [r.id, r.timestamp, r.user_name || r.user_id, r.username || '', r.user_role || '', r.action, r.details]
+            .map(escCsv)
+            .join(',')
+        )
+      ];
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `SemnasRistekSI_Activity_Logs_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      await JournalModel.logActivity('EXPORT_LOGS', `Mengekspor ${rows.length} baris audit log aktivitas ke CSV.`);
+      UiComponents.showToast(`Berhasil mengekspor ${rows.length} baris log ke CSV!`, 'success');
+    });
+  }
+
+  // ==========================================================================
   // PROFILE FORM
   // ==========================================================================
   bindProfileForm() {
@@ -874,7 +1004,9 @@ class DashboardController {
       GuidedTourView.start(this.data?.user || AuthModel.getCurrentUser());
     });
 
-    document.getElementById('btn-logout')?.addEventListener('click', () => {
+    document.getElementById('btn-logout')?.addEventListener('click', async () => {
+      if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+      await JournalModel.notifyLogout();
       AuthModel.clearSession();
       window.location.href = 'index.html';
     });
@@ -901,7 +1033,10 @@ class DashboardController {
       const loaBtn = e.target.closest('[data-download-loa]');
       if (loaBtn) {
         const sub = this.data?.submissions?.find((s) => s.id === loaBtn.dataset.downloadLoa);
-        if (sub) PdfGeneratorView.openLoAModal(sub, this.data.config);
+        if (sub) {
+          JournalModel.logActivity('DOWNLOAD_LOA', `Membuka/Mengunduh PDF LoA resmi untuk naskah ${sub.id} (${sub.title}).`);
+          PdfGeneratorView.openLoAModal(sub, this.data.config);
+        }
         return;
       }
 
@@ -914,7 +1049,10 @@ class DashboardController {
       const certBtn = e.target.closest('[data-download-cert]');
       if (certBtn) {
         const rev = this.data?.reviews?.find((r) => r.id === certBtn.dataset.downloadCert);
-        if (rev) PdfGeneratorView.openReviewerCertificateModal(rev, this.data.user, this.data.config);
+        if (rev) {
+          JournalModel.logActivity('DOWNLOAD_CERT', `Membuka/Mengunduh E-Sertifikat Reviewer untuk review ${rev.id}.`);
+          PdfGeneratorView.openReviewerCertificateModal(rev, this.data.user, this.data.config);
+        }
         return;
       }
 

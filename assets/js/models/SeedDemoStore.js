@@ -188,13 +188,84 @@ export function getInitialDemoDatabase() {
         reviewed_at: ''
       }
     ],
+    ActivePresence: [
+      {
+        user_id: 'USR-SEKPRODI-002',
+        username: 'sekprodi.si',
+        full_name: 'Bu Dwi Marlina',
+        role: 'sekprodi',
+        activity: 'Meninjau Manajemen Naskah Editorial',
+        last_seen: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
+        last_seen_ms: Date.now() - 2 * 60 * 1000
+      },
+      {
+        user_id: 'USR-REV-003',
+        username: 'reviewer.si',
+        full_name: 'Dr. Hendra Kusuma, M.Kom.',
+        role: 'reviewer',
+        activity: 'Menilai Naskah Double-Blind (SUB-2026-0005)',
+        last_seen: new Date(Date.now() - 4 * 60 * 1000).toISOString(),
+        last_seen_ms: Date.now() - 4 * 60 * 1000
+      },
+      {
+        user_id: 'USR-AUTH-004',
+        username: 'penulis.si',
+        full_name: 'Ahmad Fauzan, S.Kom., M.MSI.',
+        role: 'author',
+        activity: 'Melihat Naskah Saya & Status LoA',
+        last_seen: new Date(Date.now() - 12 * 60 * 1000).toISOString(),
+        last_seen_ms: Date.now() - 12 * 60 * 1000
+      }
+    ],
     Logs: [
       {
         id: 'LOG-001',
         user_id: 'SYSTEM',
         action: 'SETUP_DATABASE',
-        details: 'Inisialisasi Mode Demo Lokal OJS Prodi SI UNINDRA.',
-        timestamp: now
+        details: 'Inisialisasi sistem & enkripsi AES-256-GCM SemnasRistekSI.',
+        timestamp: new Date(Date.now() - 180 * 60 * 1000).toISOString()
+      },
+      {
+        id: 'LOG-002',
+        user_id: 'USR-AUTH-004',
+        action: 'CREATE_SUBMISSION',
+        details: 'Mengirim naskah baru SUB-2026-0005: Evaluasi Usability dan Perancangan Ulang UI/UX Portal Layanan Kemahasiswaan.',
+        timestamp: new Date(Date.now() - 95 * 60 * 1000).toISOString()
+      },
+      {
+        id: 'LOG-003',
+        user_id: 'USR-SEKPRODI-002',
+        action: 'ASSIGN_REVIEWER',
+        details: 'Menugaskan Dr. Hendra Kusuma, M.Kom. sebagai reviewer Double-Blind untuk naskah SUB-2026-0005.',
+        timestamp: new Date(Date.now() - 62 * 60 * 1000).toISOString()
+      },
+      {
+        id: 'LOG-004',
+        user_id: 'USR-REV-003',
+        action: 'SUBMIT_REVIEW',
+        details: 'Menyelesaikan penilaian Double-Blind untuk SUB-2026-0004 dengan rekomendasi: Accept Submission.',
+        timestamp: new Date(Date.now() - 40 * 60 * 1000).toISOString()
+      },
+      {
+        id: 'LOG-005',
+        user_id: 'USR-KAPRODI-001',
+        action: 'UPDATE_SUBMISSION',
+        details: 'Menyetujui naskah SUB-2026-0004 -> status ACCEPTED (LoA resmi aktif).',
+        timestamp: new Date(Date.now() - 25 * 60 * 1000).toISOString()
+      },
+      {
+        id: 'LOG-006',
+        user_id: 'USR-AUTH-004',
+        action: 'DOWNLOAD_LOA',
+        details: 'Mengunduh PDF Letter of Acceptance (LoA) resmi untuk naskah SUB-2026-0004.',
+        timestamp: new Date(Date.now() - 14 * 60 * 1000).toISOString()
+      },
+      {
+        id: 'LOG-007',
+        user_id: 'USR-SEKPRODI-002',
+        action: 'UPDATE_CMS',
+        details: 'Memperbarui identitas White-Label CMS menjadi SemnasRistekSI.',
+        timestamp: new Date(Date.now() - 6 * 60 * 1000).toISOString()
       }
     ]
   };

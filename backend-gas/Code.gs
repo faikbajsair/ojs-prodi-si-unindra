@@ -362,9 +362,21 @@ function doPost(e) {
       case 'getPublicData':
         return jsonResponse_(handleGetPublicData_());
 
-      // --- DASHBOARD DATA ---
+      // --- DASHBOARD DATA & ACTIVITY MONITORING ---
       case 'getDashboardData':
         return jsonResponse_(handleGetDashboardData_(token));
+
+      case 'heartbeat':
+        return jsonResponse_(handleHeartbeat_(token, payload));
+
+      case 'logout':
+        return jsonResponse_(handleLogout_(token));
+
+      case 'logClientActivity':
+        return jsonResponse_(handleLogClientActivity_(token, payload));
+
+      case 'getActivityLogs':
+        return jsonResponse_(handleGetActivityLogs_(token));
 
       // --- FILE UPLOAD ---
       case 'uploadFile':
@@ -630,13 +642,144 @@ function handleLogin_(payload) {
 
   clearLoginFailures_(identifier);
   const token = createToken_(user);
-  appendLog_(user.id, 'LOGIN', 'User ' + user.username + ' berhasil login.');
+  recordUserPresence_(user, 'Baru saja masuk (Dashboard)');
+  appendLog_(user.id, 'LOGIN', 'User ' + user.full_name + ' (' + user.username + ') berhasil login.');
 
   return {
     success: true,
     token: token,
     user: sanitizeUser_(user)
   };
+}
+
+function handleLogout_(token) {
+  try {
+    const user = verifyToken_(token);
+    removeUserPresence_(user.id);
+    appendLog_(user.id, 'LOGOUT', 'User ' + user.full_name + ' (' + user.username + ') keluar dari sistem.');
+  } catch (e) {
+    // Abaikan jika token sudah kadaluarsa saat logout
+  }
+  return { success: true, message: 'Logout berhasil.' };
+}
+
+function handleHeartbeat_(token, payload) {
+  const user = verifyToken_(token);
+  const activityLabel = String(payload.activity || 'Mengakses Dashboard').slice(0, 120);
+  recordUserPresence_(user, activityLabel);
+  const isAdmin = ADMIN_ROLES.indexOf(user.role) !== -1;
+  return {
+    success: true,
+    data: {
+      activeUsers: isAdmin ? getActiveUsersList_() : []
+    }
+  };
+}
+
+function handleLogClientActivity_(token, payload) {
+  const user = verifyToken_(token);
+  const allowedActions = ['DOWNLOAD_LOA', 'DOWNLOAD_CERT', 'EXPORT_LOGS', 'VIEW_ARTICLE_ADMIN'];
+  const act = String(payload.action || '').toUpperCase();
+  if (allowedActions.indexOf(act) === -1) {
+    return { success: false, error: 'Tipe log tidak diizinkan.' };
+  }
+  const details = String(payload.details || '').slice(0, 260);
+  appendLog_(user.id, act, details);
+  return { success: true };
+}
+
+function handleGetActivityLogs_(token) {
+  const user = verifyToken_(token);
+  requireRoles_(user, ADMIN_ROLES);
+  const allUsers = sheetToObjects_(getSheet_(SHEETS.USERS)).map(sanitizeUser_);
+  const userMap = {};
+  allUsers.forEach(function (u) { userMap[u.id] = u; });
+  const allLogs = sheetToObjects_(getSheet_(SHEETS.LOGS));
+  return {
+    success: true,
+    data: {
+      logs: enrichLogs_(allLogs, userMap).slice(0, 200),
+      activeUsers: getActiveUsersList_()
+    }
+  };
+}
+
+function recordUserPresence_(user, activityLabel) {
+  try {
+    const cache = CacheService.getScriptCache();
+    const raw = cache.get('OJS_ACTIVE_PRESENCE_MAP');
+    const map = raw ? JSON.parse(raw) : {};
+    const nowMs = new Date().getTime();
+
+    // Bersihkan user yang tidak aktif > 30 menit
+    Object.keys(map).forEach(function (uid) {
+      if (!map[uid] || nowMs - map[uid].last_seen_ms > 30 * 60 * 1000) {
+        delete map[uid];
+      }
+    });
+
+    map[user.id] = {
+      user_id: user.id,
+      username: user.username,
+      full_name: user.full_name,
+      role: user.role,
+      activity: activityLabel || 'Aktif di Dashboard',
+      last_seen: new Date(nowMs).toISOString(),
+      last_seen_ms: nowMs
+    };
+    cache.put('OJS_ACTIVE_PRESENCE_MAP', JSON.stringify(map), 1800);
+  } catch (e) {
+    // Non-blocking
+  }
+}
+
+function removeUserPresence_(userId) {
+  try {
+    const cache = CacheService.getScriptCache();
+    const raw = cache.get('OJS_ACTIVE_PRESENCE_MAP');
+    if (!raw) return;
+    const map = JSON.parse(raw);
+    delete map[userId];
+    cache.put('OJS_ACTIVE_PRESENCE_MAP', JSON.stringify(map), 1800);
+  } catch (e) {
+    // Non-blocking
+  }
+}
+
+function getActiveUsersList_() {
+  try {
+    const cache = CacheService.getScriptCache();
+    const raw = cache.get('OJS_ACTIVE_PRESENCE_MAP');
+    if (!raw) return [];
+    const map = JSON.parse(raw);
+    const nowMs = new Date().getTime();
+    return Object.keys(map)
+      .map(function (uid) { return map[uid]; })
+      .filter(function (item) { return item && (nowMs - item.last_seen_ms <= 30 * 60 * 1000); })
+      .map(function (item) {
+        const diffMs = nowMs - item.last_seen_ms;
+        return Object.assign({}, item, {
+          presence_status: diffMs <= 5 * 60 * 1000 ? 'online' : 'idle'
+        });
+      })
+      .sort(function (a, b) { return b.last_seen_ms - a.last_seen_ms; });
+  } catch (e) {
+    return [];
+  }
+}
+
+function enrichLogs_(allLogs, userMap) {
+  return allLogs
+    .slice(-200)
+    .reverse()
+    .map(function (l) {
+      const u = userMap[l.user_id] || null;
+      return Object.assign({}, l, {
+        user_name: u ? u.full_name : (l.user_id === 'SYSTEM' ? 'Sistem Otomatis' : (l.user_id === 'SECURITY' ? 'Sistem Keamanan' : l.user_id)),
+        username: u ? u.username : String(l.user_id || '').toLowerCase(),
+        user_role: u ? u.role : (l.user_id === 'SECURITY' ? 'security' : 'system')
+      });
+    });
 }
 
 function handleRegister_(payload) {
@@ -913,6 +1056,8 @@ function handleGetDashboardData_(token) {
     total_issues: allIssues.length
   };
 
+  recordUserPresence_(currentUser, 'Membuka Dashboard');
+
   return {
     success: true,
     data: {
@@ -924,7 +1069,8 @@ function handleGetDashboardData_(token) {
       reviews: myReviews,
       reviewers: reviewers,
       users: isAdmin ? allUsers : [],
-      logs: isAdmin ? allLogs.slice(-30).reverse() : []
+      logs: isAdmin ? enrichLogs_(allLogs, userMap) : [],
+      activeUsers: isAdmin ? getActiveUsersList_() : []
     }
   };
 }
