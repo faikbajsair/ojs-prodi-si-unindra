@@ -110,6 +110,10 @@ const EDITORIAL_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'editor'];
 
 const DRIVE_ROOT_FOLDER_NAME = 'OJS_SI_UNINDRA_STORAGE';
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 jam
+const AUTH_DOMAIN_PEPPER = 'SEMNASRISTEKSI::UNINDRA::AUTH::V2';
+const PASSWORD_STRETCH_ROUNDS = 2000;
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOGIN_LOCKOUT_SECONDS = 600; // 10 menit
 
 // ============================================================================
 // 1. AUTO-SETUP DATABASE & SEED DATA
@@ -178,11 +182,12 @@ function seedInitialUsers() {
   });
 
   const now = new Date().toISOString();
+  const defaultDerivedPwd = deriveTransportPasswordServer_('UnindraSI2026!');
   const defaultUsers = [
     {
       id: 'USR-KAPRODI-001',
       username: 'kaprodi.si',
-      password_hash: hashPassword_('UnindraSI2026!'),
+      password_hash: hashPassword_(defaultDerivedPwd),
       full_name: "Bu Za'imatun",
       email: 'kaprodi.si@unindra.ac.id',
       affiliation: 'Program Studi Sistem Informasi - UNINDRA',
@@ -194,7 +199,7 @@ function seedInitialUsers() {
     {
       id: 'USR-SEKPRODI-002',
       username: 'sekprodi.si',
-      password_hash: hashPassword_('UnindraSI2026!'),
+      password_hash: hashPassword_(defaultDerivedPwd),
       full_name: 'Bu Dwi Marlina',
       email: 'sekprodi.si@unindra.ac.id',
       affiliation: 'Program Studi Sistem Informasi - UNINDRA',
@@ -434,15 +439,94 @@ function ensureSecuritySecrets_() {
   }
 }
 
-function hashPassword_(plainPassword) {
-  ensureSecuritySecrets_();
-  const salt = PropertiesService.getScriptProperties().getProperty('OJS_PASSWORD_SALT');
+function timingSafeEqual_(a, b) {
+  const sA = String(a || '');
+  const sB = String(b || '');
+  const maxLen = Math.max(sA.length, sB.length);
+  let diff = sA.length ^ sB.length;
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (sA.charCodeAt(i) || 0) ^ (sB.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+function sha256Hex_(text) {
   const rawBytes = Utilities.computeDigest(
     Utilities.DigestAlgorithm.SHA_256,
-    salt + '::' + String(plainPassword),
+    String(text),
     Utilities.Charset.UTF_8
   );
   return bytesToHex_(rawBytes);
+}
+
+function deriveTransportPasswordServer_(plainPassword) {
+  return sha256Hex_(AUTH_DOMAIN_PEPPER + '::' + String(plainPassword));
+}
+
+/**
+ * Password hashing v2: per-user random salt + global secret pepper + iterated SHA-256 key stretching
+ * Format: v2$<rounds>$<salt>$<hashHex>
+ */
+function hashPassword_(transportDerivedPassword, customSalt, customRounds) {
+  ensureSecuritySecrets_();
+  const serverPepper = PropertiesService.getScriptProperties().getProperty('OJS_PASSWORD_SALT');
+  const salt = customSalt || Utilities.getUuid().replace(/-/g, '');
+  const rounds = customRounds || PASSWORD_STRETCH_ROUNDS;
+
+  let digest = sha256Hex_(serverPepper + '::' + salt + '::' + String(transportDerivedPassword));
+  for (let i = 1; i < rounds; i++) {
+    digest = sha256Hex_(digest + ':' + salt);
+  }
+  return 'v2$' + rounds + '$' + salt + '$' + digest;
+}
+
+function verifyPassword_(candidatePassword, storedHash, authFormat) {
+  const stored = String(storedHash || '');
+  const candidate = authFormat === 'sha256_v2'
+    ? String(candidatePassword)
+    : deriveTransportPasswordServer_(candidatePassword);
+
+  // Format v2 (iterated salted SHA-256)
+  if (stored.indexOf('v2$') === 0) {
+    const parts = stored.split('$');
+    if (parts.length !== 4) return false;
+    const rounds = parseInt(parts[1], 10);
+    const salt = parts[2];
+    if (!rounds || !salt) return false;
+    const computed = hashPassword_(candidate, salt, rounds);
+    return timingSafeEqual_(computed, stored);
+  }
+
+  // Fallback kompatibilitas v1 legacy
+  ensureSecuritySecrets_();
+  const legacySalt = PropertiesService.getScriptProperties().getProperty('OJS_PASSWORD_SALT');
+  const legacyHash = sha256Hex_(legacySalt + '::' + String(candidatePassword));
+  return timingSafeEqual_(legacyHash, stored);
+}
+
+function checkLoginRateLimit_(identifier) {
+  const cache = CacheService.getScriptCache();
+  const key = 'login_fail_' + sha256Hex_(identifier).slice(0, 24);
+  const attempts = parseInt(cache.get(key) || '0', 10);
+  if (attempts >= MAX_LOGIN_ATTEMPTS) {
+    throw new Error('Terlalu banyak percobaan login gagal. Akun dikunci sementara selama 10 menit.');
+  }
+}
+
+function recordLoginFailure_(identifier) {
+  const cache = CacheService.getScriptCache();
+  const key = 'login_fail_' + sha256Hex_(identifier).slice(0, 24);
+  const attempts = parseInt(cache.get(key) || '0', 10) + 1;
+  cache.put(key, String(attempts), LOGIN_LOCKOUT_SECONDS);
+  if (attempts >= MAX_LOGIN_ATTEMPTS) {
+    appendLog_('SECURITY', 'LOGIN_LOCKOUT', 'Blokir sementara brute-force untuk identifier: ' + identifier);
+  }
+}
+
+function clearLoginFailures_(identifier) {
+  const cache = CacheService.getScriptCache();
+  const key = 'login_fail_' + sha256Hex_(identifier).slice(0, 24);
+  cache.remove(key);
 }
 
 function createToken_(user) {
@@ -452,6 +536,7 @@ function createToken_(user) {
     id: user.id,
     username: user.username,
     role: user.role,
+    nonce: Utilities.getUuid().slice(0, 8),
     exp: new Date().getTime() + TOKEN_TTL_MS
   };
   const payloadB64 = Utilities.base64EncodeWebSafe(JSON.stringify(payloadObj));
@@ -475,7 +560,7 @@ function verifyToken_(token) {
   const expectedSig = Utilities.base64EncodeWebSafe(
     Utilities.computeHmacSha256Signature(payloadB64, secret)
   );
-  if (sigB64 !== expectedSig) {
+  if (!timingSafeEqual_(sigB64, expectedSig)) {
     throw new Error('Signature token tidak valid.');
   }
 
@@ -515,9 +600,12 @@ function sanitizeUser_(user) {
 function handleLogin_(payload) {
   const identifier = String(payload.username || '').trim().toLowerCase();
   const password = String(payload.password || '');
+  const authFormat = String(payload.auth_format || '');
   if (!identifier || !password) {
     return { success: false, error: 'Username/Email dan password wajib diisi.' };
   }
+
+  checkLoginRateLimit_(identifier);
 
   const users = sheetToObjects_(getSheet_(SHEETS.USERS));
   const user = users.find(function (u) {
@@ -528,17 +616,19 @@ function handleLogin_(payload) {
   });
 
   if (!user) {
+    recordLoginFailure_(identifier);
     return { success: false, error: 'Username atau password salah.' };
   }
   if (user.status !== 'active') {
     return { success: false, error: 'Akun Anda sedang dinonaktifkan. Hubungi Pengelola Jurnal.' };
   }
 
-  const hashed = hashPassword_(password);
-  if (user.password_hash !== hashed) {
+  if (!verifyPassword_(password, user.password_hash, authFormat)) {
+    recordLoginFailure_(identifier);
     return { success: false, error: 'Username atau password salah.' };
   }
 
+  clearLoginFailures_(identifier);
   const token = createToken_(user);
   appendLog_(user.id, 'LOGIN', 'User ' + user.username + ' berhasil login.');
 
@@ -552,6 +642,7 @@ function handleLogin_(payload) {
 function handleRegister_(payload) {
   const username = String(payload.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
   const password = String(payload.password || '');
+  const authFormat = String(payload.auth_format || '');
   const fullName = String(payload.full_name || '').trim();
   const email = String(payload.email || '').trim().toLowerCase();
   const affiliation = String(payload.affiliation || '').trim();
@@ -563,8 +654,8 @@ function handleRegister_(payload) {
   if (!username || username.length < 4) {
     return { success: false, error: 'Username minimal 4 karakter (huruf, angka, titik, underscore).' };
   }
-  if (!password || password.length < 6) {
-    return { success: false, error: 'Password minimal 6 karakter.' };
+  if (!password || (authFormat !== 'sha256_v2' && password.length < 8)) {
+    return { success: false, error: 'Password minimal 8 karakter.' };
   }
   if (!fullName || !email) {
     return { success: false, error: 'Nama lengkap dan email wajib diisi.' };
@@ -582,10 +673,11 @@ function handleRegister_(payload) {
     return { success: false, error: 'Username atau email sudah terdaftar.' };
   }
 
+  const derived = authFormat === 'sha256_v2' ? password : deriveTransportPasswordServer_(password);
   const newUser = {
     id: generateId_('USR'),
     username: username,
-    password_hash: hashPassword_(password),
+    password_hash: hashPassword_(derived),
     full_name: fullName,
     email: email,
     affiliation: affiliation || 'Universitas Indraprasta PGRI (UNINDRA)',
@@ -1122,10 +1214,12 @@ function handleCreateUser_(token, payload) {
     return { success: false, error: 'Username atau email sudah digunakan.' };
   }
 
+  const authFormat = String(payload.auth_format || '');
+  const derivedPwd = authFormat === 'sha256_v2' ? password : deriveTransportPasswordServer_(password);
   const newUser = {
     id: generateId_('USR'),
     username: username,
-    password_hash: hashPassword_(password),
+    password_hash: hashPassword_(derivedPwd),
     full_name: fullName,
     email: email,
     affiliation: String(payload.affiliation || 'Universitas Indraprasta PGRI (UNINDRA)'),
@@ -1160,7 +1254,10 @@ function handleUpdateUser_(token, payload) {
   });
 
   if (payload.new_password && String(payload.new_password).length >= 6) {
-    updated.password_hash = hashPassword_(payload.new_password);
+    const derivedNew = payload.auth_format === 'sha256_v2'
+      ? String(payload.new_password)
+      : deriveTransportPasswordServer_(payload.new_password);
+    updated.password_hash = hashPassword_(derivedNew);
   }
 
   updateObjectRow_(sheet, SCHEMA.Users, found.rowIndex, updated);
@@ -1183,7 +1280,10 @@ function handleUpdateProfile_(token, payload) {
   });
 
   if (payload.new_password && String(payload.new_password).length >= 6) {
-    updated.password_hash = hashPassword_(payload.new_password);
+    const derivedNew = payload.auth_format === 'sha256_v2'
+      ? String(payload.new_password)
+      : deriveTransportPasswordServer_(payload.new_password);
+    updated.password_hash = hashPassword_(derivedNew);
   }
 
   updateObjectRow_(sheet, SCHEMA.Users, found.rowIndex, updated);
@@ -1248,11 +1348,32 @@ function handleUploadFile_(token, payload) {
   const user = verifyToken_(token);
   const base64Data = String(payload.base64Data || '');
   const fileName = String(payload.fileName || ('file_' + new Date().getTime()));
-  const mimeType = String(payload.mimeType || 'application/octet-stream');
+  const mimeType = String(payload.mimeType || 'application/octet-stream').toLowerCase();
   const folderType = String(payload.folderType || 'manuscripts');
 
   if (!base64Data) {
     return { success: false, error: 'Data file Base64 kosong.' };
+  }
+
+  // Whitelist ketat ekstensi & MIME type untuk mencegah upload file berbahaya
+  const lowerName = fileName.toLowerCase();
+  const isCmsAsset = folderType === 'cms_assets';
+  const allowedExt = isCmsAsset ? ['.png', '.jpg', '.jpeg', '.webp'] : ['.pdf', '.doc', '.docx'];
+  const hasValidExt = allowedExt.some(function (ext) { return lowerName.slice(-ext.length) === ext; });
+  if (!hasValidExt) {
+    return { success: false, error: 'Format file tidak diizinkan oleh kebijakan keamanan server.' };
+  }
+
+  const allowedMimes = isCmsAsset
+    ? ['image/png', 'image/jpeg', 'image/webp']
+    : [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/octet-stream'
+      ];
+  if (allowedMimes.indexOf(mimeType) === -1) {
+    return { success: false, error: 'Tipe MIME file ditolak oleh kebijakan keamanan server.' };
   }
 
   // Hapus prefix data:...;base64, jika ada
@@ -1365,16 +1486,29 @@ function findRowByField_(sheet, fieldName, value) {
   return null;
 }
 
+/**
+ * Mencegah Spreadsheet Formula Injection (=, +, -, @ di awal sel teks)
+ */
+function sanitizeCellValue_(val) {
+  if (val === undefined || val === null) return '';
+  if (typeof val !== 'string') return val;
+  const trimmed = val.trim();
+  if (/^[=+\-@\t\r]/.test(trimmed)) {
+    return "'" + val;
+  }
+  return val;
+}
+
 function appendObjectRow_(sheet, headers, obj) {
   const row = headers.map(function (h) {
-    return obj[h] !== undefined && obj[h] !== null ? obj[h] : '';
+    return sanitizeCellValue_(obj[h] !== undefined && obj[h] !== null ? obj[h] : '');
   });
   sheet.appendRow(row);
 }
 
 function updateObjectRow_(sheet, headers, rowIndex, obj) {
   const row = headers.map(function (h) {
-    return obj[h] !== undefined && obj[h] !== null ? obj[h] : '';
+    return sanitizeCellValue_(obj[h] !== undefined && obj[h] !== null ? obj[h] : '');
   });
   sheet.getRange(rowIndex, 1, 1, headers.length).setValues([row]);
 }

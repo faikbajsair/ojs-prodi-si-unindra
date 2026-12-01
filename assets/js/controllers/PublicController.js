@@ -22,7 +22,9 @@ class PublicController {
   }
 
   async init() {
-    // Terapkan cache tema lebih dulu agar tidak ada kedipan warna (FOUC)
+    // Pulihkan sesi & cache CMS terenkripsi AES-256-GCM
+    await AuthModel.restoreSession();
+    this.state.config = await CmsModel.loadCachedConfig();
     CmsModel.applyThemeToDOM(this.state.config);
     this.renderAuthButtons();
     this.renderModeBanner();
@@ -35,7 +37,7 @@ class PublicController {
       this.state.articles = pubData.articles || [];
       this.state.editorialTeam = pubData.editorialTeam || [];
 
-      CmsModel.saveCache(this.state.config);
+      await CmsModel.saveCache(this.state.config);
       CmsModel.applyThemeToDOM(this.state.config);
 
       this.renderAllSections();

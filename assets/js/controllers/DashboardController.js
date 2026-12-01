@@ -20,14 +20,24 @@ class DashboardController {
   }
 
   async init() {
-    // Auth Guard
+    // Pulihkan sesi terenkripsi AES-256-GCM sebelum cek Auth Guard
+    await AuthModel.restoreSession();
     if (!AuthModel.isAuthenticated()) {
       window.location.href = 'index.html?login=1';
       return;
     }
 
-    // Terapkan cache CMS langsung
-    CmsModel.applyThemeToDOM(CmsModel.getCachedConfig());
+    // Aktifkan Auto Idle Timeout (30 menit) demi keamanan akun
+    AuthModel.startIdleGuard(() => {
+      UiComponents.showToast('Sesi berakhir otomatis karena tidak ada aktivitas selama 30 menit.', 'warning');
+      setTimeout(() => {
+        window.location.href = 'index.html?login=1';
+      }, 1200);
+    });
+
+    // Terapkan cache CMS terenkripsi langsung
+    const cachedCms = await CmsModel.loadCachedConfig();
+    CmsModel.applyThemeToDOM(cachedCms);
 
     // Tampilkan badge Demo Mode jika belum connect GAS
     const demoBadge = document.getElementById('dashboard-demo-badge');
@@ -45,8 +55,8 @@ class DashboardController {
     UiComponents.setLoading(true, 'Memuat data dashboard...');
     try {
       this.data = await JournalModel.getDashboardData();
-      AuthModel.updateStoredUser(this.data.user);
-      CmsModel.saveCache(this.data.config);
+      await AuthModel.updateStoredUser(this.data.user);
+      await CmsModel.saveCache(this.data.config);
       CmsModel.applyThemeToDOM(this.data.config);
 
       // Validasi apakah tab aktif valid untuk role user saat ini
@@ -693,8 +703,8 @@ class DashboardController {
               <input type="email" name="email" required value="${UiComponents.escapeHtml(existingUser?.email || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">${isEdit ? 'Reset Password (Opsional)' : 'Password Default *'}</label>
-              <input type="password" name="${isEdit ? 'new_password' : 'password'}" ${isEdit ? '' : 'required value="UnindraSI2026!"'} placeholder="${isEdit ? 'Kosongkan jika tetap' : ''}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <label class="block text-xs font-bold text-slate-700 mb-1">${isEdit ? 'Reset Password (Opsional)' : 'Password Akun *'}</label>
+              <input type="password" name="${isEdit ? 'new_password' : 'password'}" ${isEdit ? '' : 'required'} minlength="8" autocomplete="new-password" placeholder="${isEdit ? 'Kosongkan jika tetap' : 'Minimal 8 karakter'}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -837,7 +847,7 @@ class DashboardController {
       UiComponents.setLoading(true, 'Menyimpan profil...');
       try {
         const res = await JournalModel.updateProfile(payload);
-        AuthModel.updateStoredUser(res.user);
+        await AuthModel.updateStoredUser(res.user);
         this.data.user = res.user;
         DashboardView.renderSidebar(this.data.user, this.activeTab);
         UiComponents.showToast('Profil Anda berhasil diperbarui!', 'success');

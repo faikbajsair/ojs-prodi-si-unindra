@@ -1,0 +1,139 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import esbuild from 'esbuild';
+import JavaScriptObfuscator from 'javascript-obfuscator';
+
+const ROOT = process.cwd();
+const DIST = path.join(ROOT, 'dist');
+
+function cleanDir(dir) {
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+}
+
+function copyFileSafe(src, dest) {
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.copyFileSync(src, dest);
+}
+
+async function bundleAndObfuscateJs(entryFile, outFile) {
+  const result = await esbuild.build({
+    entryPoints: [entryFile],
+    bundle: true,
+    minify: true,
+    format: 'iife',
+    target: ['es2020'],
+    sourcemap: false,
+    legalComments: 'none',
+    write: false
+  });
+
+  const bundledCode = result.outputFiles[0].text;
+
+  // Obfuskasi kuat namun tetap cepat dan 100% kompatibel dengan Web Crypto API & ES2020
+  const obfuscated = JavaScriptObfuscator.obfuscate(bundledCode, {
+    compact: true,
+    controlFlowFlattening: true,
+    controlFlowFlatteningThreshold: 0.45,
+    deadCodeInjection: false,
+    debugProtection: false,
+    disableConsoleOutput: true,
+    identifierNamesGenerator: 'hexadecimal',
+    renameGlobals: false,
+    selfDefending: true,
+    simplify: true,
+    splitStrings: true,
+    splitStringsChunkLength: 10,
+    stringArray: true,
+    stringArrayCallsTransform: true,
+    stringArrayEncoding: ['rc4'],
+    stringArrayIndexShift: true,
+    stringArrayRotate: true,
+    stringArrayShuffle: true,
+    stringArrayWrappersCount: 2,
+    stringArrayWrappersType: 'function',
+    stringArrayThreshold: 0.85,
+    transformObjectKeys: false,
+    unicodeEscapeSequence: false
+  });
+
+  fs.mkdirSync(path.dirname(outFile), { recursive: true });
+  fs.writeFileSync(outFile, obfuscated.getObfuscatedCode(), 'utf8');
+}
+
+async function minifyCss(srcCss, destCss) {
+  const result = await esbuild.build({
+    entryPoints: [srcCss],
+    bundle: false,
+    minify: true,
+    sourcemap: false,
+    legalComments: 'none',
+    write: false
+  });
+  fs.mkdirSync(path.dirname(destCss), { recursive: true });
+  fs.writeFileSync(destCss, result.outputFiles[0].text, 'utf8');
+}
+
+function buildHtml(srcHtml, destHtml, bundleJsPath) {
+  let html = fs.readFileSync(srcHtml, 'utf8');
+  // Hapus komentar HTML agar tidak ada petunjuk internal yang bocor
+  html = html.replace(/<!--[\s\S]*?-->/g, '');
+  // Arahkan CSS ke versi minified
+  html = html.replace(/assets\/css\/style\.css(\?v=\d+)?/g, 'assets/css/style.min.css?v=3');
+  // Ganti modul controller mentah menjadi bundle terobfuskasi
+  html = html.replace(
+    /<script\s+type="module"\s+src="assets\/js\/controllers\/[^"]+"><\/script>/g,
+    `<script src="${bundleJsPath}?v=3" defer></script>`
+  );
+  fs.writeFileSync(destHtml, html, 'utf8');
+}
+
+async function main() {
+  console.log('[SemnasRistekSI] Memulai secure production build...');
+  cleanDir(DIST);
+
+  // 1. Copy aset gambar publik saja (TIDAK menyalin backend-gas, README, scripts, atau source JS mentah)
+  copyFileSafe(
+    path.join(ROOT, 'assets/img/logo-unindra-default.svg'),
+    path.join(DIST, 'assets/img/logo-unindra-default.svg')
+  );
+
+  // 2. Minify CSS
+  await minifyCss(
+    path.join(ROOT, 'assets/css/style.css'),
+    path.join(DIST, 'assets/css/style.min.css')
+  );
+  console.log('✓ CSS minified -> dist/assets/css/style.min.css');
+
+  // 3. Bundle & Obfuscate JS (Public & Dashboard)
+  await bundleAndObfuscateJs(
+    path.join(ROOT, 'assets/js/controllers/PublicController.js'),
+    path.join(DIST, 'assets/js/public.min.js')
+  );
+  console.log('✓ Public JS bundled & obfuscated (RC4) -> dist/assets/js/public.min.js');
+
+  await bundleAndObfuscateJs(
+    path.join(ROOT, 'assets/js/controllers/DashboardController.js'),
+    path.join(DIST, 'assets/js/dashboard.min.js')
+  );
+  console.log('✓ Dashboard JS bundled & obfuscated (RC4) -> dist/assets/js/dashboard.min.js');
+
+  // 4. Build HTML files
+  buildHtml(
+    path.join(ROOT, 'index.html'),
+    path.join(DIST, 'index.html'),
+    'assets/js/public.min.js'
+  );
+  buildHtml(
+    path.join(ROOT, 'dashboard.html'),
+    path.join(DIST, 'dashboard.html'),
+    'assets/js/dashboard.min.js'
+  );
+  console.log('✓ HTML pages compiled -> dist/index.html & dist/dashboard.html');
+  console.log('[SemnasRistekSI] Secure build selesai! Folder dist/ siap di-deploy.');
+}
+
+main().catch((err) => {
+  console.error('Secure build gagal:', err);
+  process.exit(1);
+});

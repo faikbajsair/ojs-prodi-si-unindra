@@ -14,14 +14,24 @@ export const APP_CONFIG = {
   // Contoh: 'https://script.google.com/macros/s/AKfycbxxxxxxxxxxxxxxxxx/exec'
   GAS_WEB_APP_URL: '',
 
-  // Kunci penyimpanan sesi & cache lokal
+  // Kunci penyimpanan sesi & cache lokal (seluruh payload dienkripsi AES-256-GCM)
   STORAGE_KEYS: {
-    TOKEN: 'ojs_unindra_token',
-    USER: 'ojs_unindra_user',
-    CMS_CACHE: 'semnasristeksi_cms_cache_v2',
-    DEMO_DB: 'semnasristeksi_demo_db_v2',
-    TOUR_DONE_PREFIX: 'ojs_unindra_tour_done_'
+    SESSION_ENC: '__srk_session_enc_v3',
+    CMS_CACHE: '__srk_cms_enc_v3',
+    DEMO_DB: '__srk_db_enc_v3',
+    TOUR_DONE_PREFIX: '__srk_tour_',
+    LEGACY_KEYS: [
+      'ojs_unindra_token',
+      'ojs_unindra_user',
+      'ojs_unindra_cms_cache',
+      'ojs_unindra_demo_db_v1',
+      'semnasristeksi_cms_cache_v2',
+      'semnasristeksi_demo_db_v2'
+    ]
   },
+
+  // Durasi idle timeout dashboard (30 menit)
+  IDLE_TIMEOUT_MS: 30 * 60 * 1000,
 
   // Batas ukuran file upload (8 MB agar nyaman dikirim Base64 ke GAS)
   MAX_UPLOAD_SIZE_MB: 8,

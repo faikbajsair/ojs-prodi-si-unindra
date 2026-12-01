@@ -13,7 +13,7 @@ export function getInitialDemoDatabase() {
       {
         id: 'USR-KAPRODI-001',
         username: 'kaprodi.si',
-        password_plain_demo: 'UnindraSI2026!',
+        password_hash: 'pbkdf2_sha256$100000$b66ba4f02f76ae64b07690e50defa72c$6f9664884c671542b7658fecbd0946f15cb314eb81bfbf9d9184cdb76a228d67',
         full_name: "Bu Za'imatun",
         email: 'kaprodi.si@unindra.ac.id',
         affiliation: 'Program Studi Sistem Informasi - UNINDRA',
@@ -25,7 +25,7 @@ export function getInitialDemoDatabase() {
       {
         id: 'USR-SEKPRODI-002',
         username: 'sekprodi.si',
-        password_plain_demo: 'UnindraSI2026!',
+        password_hash: 'pbkdf2_sha256$100000$33fac72472348c2889bb9deb0c56ef73$5ac95f7a98cf67deae5cbec6126c24f2f6d1d31f335f919fb59e9c5a8acc4ce0',
         full_name: 'Bu Dwi Marlina',
         email: 'sekprodi.si@unindra.ac.id',
         affiliation: 'Program Studi Sistem Informasi - UNINDRA',
@@ -37,7 +37,7 @@ export function getInitialDemoDatabase() {
       {
         id: 'USR-REV-003',
         username: 'reviewer.si',
-        password_plain_demo: 'UnindraSI2026!',
+        password_hash: 'pbkdf2_sha256$100000$8d3bce24a60e3b3660c1625023e63ec6$20ef714d59bd721fa8990d60d590f7555103556e341bd36deaddc53798ffeb06',
         full_name: 'Dr. Hendra Kusuma, M.Kom.',
         email: 'hendra.kusuma@unindra.ac.id',
         affiliation: 'Dosen Sistem Informasi - UNINDRA',
@@ -49,7 +49,7 @@ export function getInitialDemoDatabase() {
       {
         id: 'USR-AUTH-004',
         username: 'penulis.si',
-        password_plain_demo: 'UnindraSI2026!',
+        password_hash: 'pbkdf2_sha256$100000$54a79eb50d867c10a75efebc489c44d6$97c2a429765224d8a91716c516d9d678534d505da0c36c5ed418ed251ec696d2',
         full_name: 'Ahmad Fauzan, S.Kom., M.MSI.',
         email: 'ahmad.fauzan@unindra.ac.id',
         affiliation: 'Program Studi Sistem Informasi - UNINDRA',
@@ -59,6 +59,7 @@ export function getInitialDemoDatabase() {
         created_at: '2026-02-01T10:00:00.000Z'
       }
     ],
+    Sessions: [],
     Issues: [
       {
         id: 'ISS-2026-V1N2',

@@ -1,8 +1,9 @@
 import { APP_CONFIG } from '../config.js';
+import { SecurityCrypto } from '../utils/SecurityCrypto.js';
 import { ApiService } from './ApiService.js';
 
 /**
- * Model Data Jurnal: Public Portal, Submissions, Reviews, Issues, Users, dan Upload File Drive
+ * Model Data Jurnal dengan validasi file ketat & pre-hashing password sebelum transmisi
  */
 export class JournalModel {
   static async getPublicData() {
@@ -17,15 +18,26 @@ export class JournalModel {
 
   // --- Submissions ---
   static async createSubmission(payload) {
-    return ApiService.post('createSubmission', payload);
+    return ApiService.post('createSubmission', {
+      ...payload,
+      file_manuscript_url: SecurityCrypto.sanitizeUrl(payload.file_manuscript_url || '')
+    });
   }
 
   static async submitRevision(payload) {
-    return ApiService.post('submitRevision', payload);
+    return ApiService.post('submitRevision', {
+      ...payload,
+      file_manuscript_url: SecurityCrypto.sanitizeUrl(payload.file_manuscript_url || '')
+    });
   }
 
   static async updateSubmission(payload) {
-    return ApiService.post('updateSubmission', payload);
+    return ApiService.post('updateSubmission', {
+      ...payload,
+      file_published_pdf_url: payload.file_published_pdf_url !== undefined
+        ? SecurityCrypto.sanitizeUrl(payload.file_published_pdf_url)
+        : undefined
+    });
   }
 
   static async deleteSubmission(id) {
@@ -41,7 +53,10 @@ export class JournalModel {
   }
 
   static async submitReview(payload) {
-    return ApiService.post('submitReview', payload);
+    return ApiService.post('submitReview', {
+      ...payload,
+      review_file_url: SecurityCrypto.sanitizeUrl(payload.review_file_url || '')
+    });
   }
 
   // --- Issues ---
@@ -53,26 +68,51 @@ export class JournalModel {
     return ApiService.post('updateIssue', payload);
   }
 
-  // --- Users ---
+  // --- Users (Pre-hash password sebelum dikirim ke GAS) ---
   static async createUser(payload) {
-    return ApiService.post('createUser', payload);
+    const rawPwd = String(payload.password || '');
+    if (rawPwd.length < 8) {
+      throw new Error('Password pengguna baru minimal 8 karakter.');
+    }
+    const derivedPassword = await SecurityCrypto.deriveTransportPassword(rawPwd);
+    return ApiService.post('createUser', {
+      ...payload,
+      password: derivedPassword,
+      auth_format: 'sha256_v2'
+    });
   }
 
   static async updateUser(payload) {
-    return ApiService.post('updateUser', payload);
+    const next = { ...payload };
+    if (next.new_password) {
+      if (String(next.new_password).length < 8) {
+        throw new Error('Password baru minimal 8 karakter.');
+      }
+      next.new_password = await SecurityCrypto.deriveTransportPassword(next.new_password);
+      next.auth_format = 'sha256_v2';
+    } else {
+      delete next.new_password;
+    }
+    return ApiService.post('updateUser', next);
   }
 
   static async updateProfile(payload) {
-    return ApiService.post('updateProfile', payload);
+    const next = { ...payload };
+    if (next.new_password) {
+      if (String(next.new_password).length < 8) {
+        throw new Error('Password baru minimal 8 karakter.');
+      }
+      next.new_password = await SecurityCrypto.deriveTransportPassword(next.new_password);
+      next.auth_format = 'sha256_v2';
+    } else {
+      delete next.new_password;
+    }
+    return ApiService.post('updateProfile', next);
   }
 
-  // --- Upload File ke Google Drive via GAS Base64 ---
+  // --- Upload File ke Google Drive via GAS Base64 (dengan validasi ketat) ---
   static async uploadFile(file, folderType = 'manuscripts') {
-    if (!file) throw new Error('Pilih file terlebih dahulu.');
-    const maxBytes = APP_CONFIG.MAX_UPLOAD_SIZE_MB * 1024 * 1024;
-    if (file.size > maxBytes) {
-      throw new Error(`Ukuran file terlalu besar. Maksimal ${APP_CONFIG.MAX_UPLOAD_SIZE_MB} MB.`);
-    }
+    SecurityCrypto.validateUploadFile(file, folderType, APP_CONFIG.MAX_UPLOAD_SIZE_MB);
 
     const base64Data = await this._fileToBase64(file);
     const res = await ApiService.post('uploadFile', {

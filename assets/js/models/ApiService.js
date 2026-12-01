@@ -1,28 +1,28 @@
 import { APP_CONFIG, ADMIN_ROLES, EDITORIAL_ROLES } from '../config.js';
+import { SecurityCrypto } from '../utils/SecurityCrypto.js';
 import { getInitialDemoDatabase } from './SeedDemoStore.js';
 
 /**
  * Layer komunikasi API terpadu ke Google Apps Script Web App (`doGet` & `doPost`).
  * - Menggunakan POST `text/plain;charset=utf-8` agar bebas masalah CORS preflight di GAS.
- * - Jika `APP_CONFIG.GAS_WEB_APP_URL` kosong, otomatis menggunakan Demo LocalStorage Engine
- *   yang meniru persis perilaku backend GAS.
+ * - Token sesi hanya disimpan di memori runtime (dipulihkan dari AES-256-GCM storage oleh AuthModel).
+ * - Jika `APP_CONFIG.GAS_WEB_APP_URL` kosong, otomatis menggunakan Demo Engine Terenkripsi AES-256-GCM + PBKDF2-SHA256.
  */
 export class ApiService {
+  static _runtimeToken = '';
+
+  static setRuntimeToken(token) {
+    this._runtimeToken = String(token || '');
+  }
+
+  static getToken() {
+    return this._runtimeToken || '';
+  }
+
   static isDemoMode() {
     return !APP_CONFIG.GAS_WEB_APP_URL || APP_CONFIG.GAS_WEB_APP_URL.trim() === '';
   }
 
-  static getToken() {
-    return (
-      localStorage.getItem(APP_CONFIG.STORAGE_KEYS.TOKEN) ||
-      sessionStorage.getItem(APP_CONFIG.STORAGE_KEYS.TOKEN) ||
-      ''
-    );
-  }
-
-  /**
-   * Kirim request ke GAS (atau Demo Engine)
-   */
   static async post(action, payload = {}) {
     if (this.isDemoMode()) {
       return this._handleDemoRequest(action, payload);
@@ -82,43 +82,51 @@ export class ApiService {
   }
 
   // ==========================================================================
-  // DEMO LOCALSTORAGE ENGINE (Identik dengan Code.gs)
+  // ENCRYPTED DEMO ENGINE (AES-256-GCM Storage + PBKDF2-SHA256 Auth)
   // ==========================================================================
 
-  static _loadDemoDb() {
-    const raw = localStorage.getItem(APP_CONFIG.STORAGE_KEYS.DEMO_DB);
-    if (!raw) {
-      const seed = getInitialDemoDatabase();
-      localStorage.setItem(APP_CONFIG.STORAGE_KEYS.DEMO_DB, JSON.stringify(seed));
-      return seed;
+  static async _loadDemoDb() {
+    const decrypted = await SecurityCrypto.getSecureItem(APP_CONFIG.STORAGE_KEYS.DEMO_DB, false);
+    if (decrypted && Array.isArray(decrypted.Users)) {
+      if (!Array.isArray(decrypted.Sessions)) decrypted.Sessions = [];
+      return decrypted;
     }
-    try {
-      return JSON.parse(raw);
-    } catch {
-      const seed = getInitialDemoDatabase();
-      localStorage.setItem(APP_CONFIG.STORAGE_KEYS.DEMO_DB, JSON.stringify(seed));
-      return seed;
-    }
+    const seed = getInitialDemoDatabase();
+    await SecurityCrypto.setSecureItem(APP_CONFIG.STORAGE_KEYS.DEMO_DB, seed, false);
+    return seed;
   }
 
-  static _saveDemoDb(db) {
-    localStorage.setItem(APP_CONFIG.STORAGE_KEYS.DEMO_DB, JSON.stringify(db));
+  static async _saveDemoDb(db) {
+    await SecurityCrypto.setSecureItem(APP_CONFIG.STORAGE_KEYS.DEMO_DB, db, false);
   }
 
   static _sanitizeUser(u) {
     if (!u) return null;
-    const { password_plain_demo, password_hash, ...safe } = u;
+    const { password_hash, ...safe } = u;
     return safe;
+  }
+
+  static _createDemoSessionToken(db, userId) {
+    const rand = crypto.getRandomValues(new Uint8Array(24));
+    const token = Array.from(rand, (b) => b.toString(16).padStart(2, '0')).join('');
+    db.Sessions = (db.Sessions || []).filter((s) => s.exp > Date.now()).slice(-20);
+    db.Sessions.push({
+      token,
+      userId,
+      exp: Date.now() + 24 * 60 * 60 * 1000
+    });
+    return token;
   }
 
   static _getDemoUserByToken(db) {
     const token = this.getToken();
-    if (!token || !token.startsWith('DEMO_TOKEN::')) {
-      throw new Error('Sesi tidak valid. Silakan login kembali.');
-    }
-    const userId = token.replace('DEMO_TOKEN::', '');
-    const user = db.Users.find((u) => u.id === userId && u.status === 'active');
-    if (!user) throw new Error('Sesi berakhir atau akun dinonaktifkan.');
+    if (!token) throw new Error('Sesi tidak valid. Silakan login kembali.');
+    const session = (db.Sessions || []).find(
+      (s) => SecurityCrypto.timingSafeEqual(s.token, token) && s.exp > Date.now()
+    );
+    if (!session) throw new Error('Sesi tidak valid atau telah berakhir. Silakan login kembali.');
+    const user = db.Users.find((u) => u.id === session.userId && u.status === 'active');
+    if (!user) throw new Error('Akun tidak ditemukan atau sedang dinonaktifkan.');
     return user;
   }
 
@@ -137,9 +145,8 @@ export class ApiService {
   }
 
   static async _handleDemoRequest(action, payload = {}) {
-    // Simulasi latency kecil agar UI loading state terasa natural
-    await new Promise((r) => setTimeout(r, 120));
-    const db = this._loadDemoDb();
+    await new Promise((r) => setTimeout(r, 110));
+    const db = await this._loadDemoDb();
     const now = new Date().toISOString();
 
     switch (action) {
@@ -169,7 +176,7 @@ export class ApiService {
               title: s.title,
               abstract: s.abstract,
               keywords: s.keywords,
-              file_published_pdf_url: s.file_published_pdf_url || s.file_manuscript_url,
+              file_published_pdf_url: SecurityCrypto.sanitizeUrl(s.file_published_pdf_url || s.file_manuscript_url),
               doi: s.doi,
               pages: s.pages,
               published_at: (issue && issue.published_at) || s.updated_at,
@@ -190,21 +197,26 @@ export class ApiService {
 
       case 'login': {
         const idf = String(payload.username || '').trim().toLowerCase();
-        const pwd = String(payload.password || '');
+        const pwdCandidate = String(payload.password || '');
         const user = db.Users.find(
           (u) => u.username.toLowerCase() === idf || u.email.toLowerCase() === idf
         );
-        if (!user || user.password_plain_demo !== pwd) {
+        if (!user) {
+          throw new Error('Username atau password salah.');
+        }
+        const valid = await SecurityCrypto.verifyPasswordPBKDF2(pwdCandidate, user.password_hash);
+        if (!valid) {
           throw new Error('Username atau password salah.');
         }
         if (user.status !== 'active') {
           throw new Error('Akun Anda sedang dinonaktifkan.');
         }
-        this._appendDemoLog(db, user.id, 'LOGIN', `User ${user.username} login (Demo Mode).`);
-        this._saveDemoDb(db);
+        const token = this._createDemoSessionToken(db, user.id);
+        this._appendDemoLog(db, user.id, 'LOGIN', `User ${user.username} login (Encrypted Session).`);
+        await this._saveDemoDb(db);
         return {
           success: true,
-          token: `DEMO_TOKEN::${user.id}`,
+          token,
           user: this._sanitizeUser(user)
         };
       }
@@ -212,19 +224,20 @@ export class ApiService {
       case 'register': {
         const username = String(payload.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
         const email = String(payload.email || '').trim().toLowerCase();
-        const password = String(payload.password || '');
+        const derivedPwd = String(payload.password || '');
         const fullName = String(payload.full_name || '').trim();
         if (!username || username.length < 4) throw new Error('Username minimal 4 karakter.');
-        if (!password || password.length < 6) throw new Error('Password minimal 6 karakter.');
+        if (!derivedPwd) throw new Error('Password tidak valid.');
         if (!fullName || !email) throw new Error('Nama lengkap dan email wajib diisi.');
         if (db.Users.some((u) => u.username.toLowerCase() === username || u.email.toLowerCase() === email)) {
           throw new Error('Username atau email sudah terdaftar.');
         }
         const safeRole = payload.role === 'reviewer' ? 'reviewer' : 'author';
+        const passwordHash = await SecurityCrypto.hashPasswordPBKDF2(derivedPwd);
         const newUser = {
           id: this._demoId('USR'),
           username,
-          password_plain_demo: password,
+          password_hash: passwordHash,
           full_name: fullName,
           email,
           affiliation: payload.affiliation || 'Universitas Indraprasta PGRI (UNINDRA)',
@@ -234,11 +247,12 @@ export class ApiService {
           created_at: now
         };
         db.Users.push(newUser);
+        const token = this._createDemoSessionToken(db, newUser.id);
         this._appendDemoLog(db, newUser.id, 'REGISTER', `Registrasi mandiri (${safeRole}): ${username}`);
-        this._saveDemoDb(db);
+        await this._saveDemoDb(db);
         return {
           success: true,
-          token: `DEMO_TOKEN::${newUser.id}`,
+          token,
           user: this._sanitizeUser(newUser),
           message: 'Registrasi berhasil!'
         };
@@ -339,10 +353,9 @@ export class ApiService {
 
       case 'uploadFile': {
         this._getDemoUserByToken(db);
-        const isImg = String(payload.mimeType || '').startsWith('image/');
-        // Untuk logo/gambar di Demo Mode, simpan langsung Data URL agar preview & CMS bekerja nyata!
+        const isImg = /^image\/(png|jpeg|webp)$/i.test(String(payload.mimeType || ''));
         const url = isImg
-          ? payload.base64Data
+          ? SecurityCrypto.sanitizeUrl(payload.base64Data, true)
           : `https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf?file=${encodeURIComponent(payload.fileName || 'naskah.pdf')}`;
         return {
           success: true,
@@ -367,7 +380,7 @@ export class ApiService {
           title: payload.title.trim(),
           abstract: payload.abstract.trim(),
           keywords: payload.keywords.trim(),
-          file_manuscript_url: payload.file_manuscript_url || '',
+          file_manuscript_url: SecurityCrypto.sanitizeUrl(payload.file_manuscript_url || ''),
           file_published_pdf_url: '',
           plagiarism_score: '',
           status: 'submitted',
@@ -378,7 +391,7 @@ export class ApiService {
         };
         db.Submissions.unshift(sub);
         this._appendDemoLog(db, user.id, 'CREATE_SUBMISSION', `Submit naskah baru: ${sub.id}`);
-        this._saveDemoDb(db);
+        await this._saveDemoDb(db);
         return { success: true, data: sub, message: 'Naskah berhasil disubmit ke redaksi!' };
       }
 
@@ -392,11 +405,13 @@ export class ApiService {
         if (payload.title) sub.title = payload.title.trim();
         if (payload.abstract) sub.abstract = payload.abstract.trim();
         if (payload.keywords) sub.keywords = payload.keywords.trim();
-        if (payload.file_manuscript_url) sub.file_manuscript_url = payload.file_manuscript_url;
+        if (payload.file_manuscript_url) {
+          sub.file_manuscript_url = SecurityCrypto.sanitizeUrl(payload.file_manuscript_url);
+        }
         sub.status = 'under_review';
         sub.updated_at = now;
         this._appendDemoLog(db, user.id, 'SUBMIT_REVISION', `Revisi diunggah untuk ${sub.id}`);
-        this._saveDemoDb(db);
+        await this._saveDemoDb(db);
         return { success: true, message: 'Naskah revisi berhasil dikirim ke Editor.' };
       }
 
@@ -405,15 +420,18 @@ export class ApiService {
         if (!EDITORIAL_ROLES.includes(user.role)) throw new Error('Akses ditolak.');
         const sub = db.Submissions.find((s) => s.id === payload.id);
         if (!sub) throw new Error('Naskah tidak ditemukan.');
-        ['issue_id', 'plagiarism_score', 'status', 'file_published_pdf_url', 'doi', 'pages'].forEach((k) => {
+        ['issue_id', 'plagiarism_score', 'status', 'doi', 'pages'].forEach((k) => {
           if (payload[k] !== undefined) sub[k] = String(payload[k]);
         });
+        if (payload.file_published_pdf_url !== undefined) {
+          sub.file_published_pdf_url = SecurityCrypto.sanitizeUrl(payload.file_published_pdf_url);
+        }
         if (sub.status === 'published' && !sub.doi) {
-          sub.doi = `10.30998/jsi-unindra.${sub.id.toLowerCase()}`;
+          sub.doi = `10.30998/semnasristeksi.${sub.id.toLowerCase()}`;
         }
         sub.updated_at = now;
         this._appendDemoLog(db, user.id, 'UPDATE_SUBMISSION', `Update ${sub.id} -> ${sub.status}`);
-        this._saveDemoDb(db);
+        await this._saveDemoDb(db);
         return { success: true, data: sub, message: 'Data naskah berhasil diperbarui.' };
       }
 
@@ -421,7 +439,7 @@ export class ApiService {
         const user = this._getDemoUserByToken(db);
         if (!ADMIN_ROLES.includes(user.role)) throw new Error('Akses ditolak.');
         db.Submissions = db.Submissions.filter((s) => s.id !== payload.id);
-        this._saveDemoDb(db);
+        await this._saveDemoDb(db);
         return { success: true, message: 'Naskah berhasil dihapus.' };
       }
 
@@ -450,7 +468,7 @@ export class ApiService {
           sub.updated_at = now;
         }
         this._appendDemoLog(db, user.id, 'ASSIGN_REVIEWER', `Tugaskan ${payload.reviewer_id} ke ${payload.submission_id}`);
-        this._saveDemoDb(db);
+        await this._saveDemoDb(db);
         return { success: true, data: rev, message: 'Reviewer berhasil ditugaskan.' };
       }
 
@@ -464,11 +482,11 @@ export class ApiService {
         rev.recommendation = payload.recommendation;
         rev.comments_to_author = payload.comments_to_author;
         rev.comments_to_editor = payload.comments_to_editor || '';
-        if (payload.review_file_url) rev.review_file_url = payload.review_file_url;
+        if (payload.review_file_url) rev.review_file_url = SecurityCrypto.sanitizeUrl(payload.review_file_url);
         rev.status = 'completed';
         rev.reviewed_at = now;
         this._appendDemoLog(db, user.id, 'SUBMIT_REVIEW', `Review ${rev.id} selesai (${rev.recommendation})`);
-        this._saveDemoDb(db);
+        await this._saveDemoDb(db);
         return { success: true, data: rev, message: 'Review tersimpan! E-Sertifikat Reviewer siap diunduh.' };
       }
 
@@ -481,13 +499,13 @@ export class ApiService {
           number: String(payload.number || '1'),
           year: String(payload.year || new Date().getFullYear()),
           title: payload.title || `Edisi Vol. ${payload.volume} No. ${payload.number}`,
-          cover_url: payload.cover_url || '',
+          cover_url: SecurityCrypto.sanitizeUrl(payload.cover_url || '', true),
           status: payload.status === 'published' ? 'published' : 'draft',
           published_at: payload.status === 'published' ? now : ''
         };
         db.Issues.unshift(issue);
         this._appendDemoLog(db, user.id, 'CREATE_ISSUE', `Issue baru: Vol ${issue.volume} No ${issue.number}`);
-        this._saveDemoDb(db);
+        await this._saveDemoDb(db);
         return { success: true, data: issue, message: 'Edisi/Issue baru berhasil dibuat.' };
       }
 
@@ -496,26 +514,28 @@ export class ApiService {
         if (!EDITORIAL_ROLES.includes(user.role)) throw new Error('Akses ditolak.');
         const issue = db.Issues.find((i) => i.id === payload.id);
         if (!issue) throw new Error('Issue tidak ditemukan.');
-        ['volume', 'number', 'year', 'title', 'cover_url', 'status'].forEach((k) => {
+        ['volume', 'number', 'year', 'title', 'status'].forEach((k) => {
           if (payload[k] !== undefined) issue[k] = String(payload[k]);
         });
+        if (payload.cover_url !== undefined) issue.cover_url = SecurityCrypto.sanitizeUrl(payload.cover_url, true);
         if (issue.status === 'published' && !issue.published_at) issue.published_at = now;
-        this._saveDemoDb(db);
+        await this._saveDemoDb(db);
         return { success: true, data: issue, message: 'Issue berhasil diperbarui.' };
       }
 
       case 'createUser': {
         const admin = this._getDemoUserByToken(db);
         if (!ADMIN_ROLES.includes(admin.role)) throw new Error('Akses ditolak.');
-        const username = String(payload.username || '').trim().toLowerCase();
+        const username = String(payload.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
         const email = String(payload.email || '').trim().toLowerCase();
         if (db.Users.some((u) => u.username.toLowerCase() === username || u.email.toLowerCase() === email)) {
           throw new Error('Username atau email sudah digunakan.');
         }
+        const pwdHash = await SecurityCrypto.hashPasswordPBKDF2(String(payload.password || ''));
         const u = {
           id: this._demoId('USR'),
           username,
-          password_plain_demo: payload.password || 'UnindraSI2026!',
+          password_hash: pwdHash,
           full_name: payload.full_name,
           email,
           affiliation: payload.affiliation || 'Universitas Indraprasta PGRI (UNINDRA)',
@@ -526,7 +546,7 @@ export class ApiService {
         };
         db.Users.push(u);
         this._appendDemoLog(db, admin.id, 'CREATE_USER', `Tambah user ${username} (${u.role})`);
-        this._saveDemoDb(db);
+        await this._saveDemoDb(db);
         return { success: true, data: this._sanitizeUser(u), message: 'Pengguna berhasil ditambahkan.' };
       }
 
@@ -538,11 +558,11 @@ export class ApiService {
         ['full_name', 'email', 'affiliation', 'role', 'nidn_or_orcid', 'status'].forEach((k) => {
           if (payload[k] !== undefined) u[k] = String(payload[k]);
         });
-        if (payload.new_password && payload.new_password.length >= 6) {
-          u.password_plain_demo = payload.new_password;
+        if (payload.new_password) {
+          u.password_hash = await SecurityCrypto.hashPasswordPBKDF2(String(payload.new_password));
         }
         this._appendDemoLog(db, admin.id, 'UPDATE_USER', `Update user ${u.username}`);
-        this._saveDemoDb(db);
+        await this._saveDemoDb(db);
         return { success: true, data: this._sanitizeUser(u), message: 'Data pengguna berhasil diperbarui.' };
       }
 
@@ -552,19 +572,26 @@ export class ApiService {
         if (payload.full_name) u.full_name = payload.full_name;
         if (payload.affiliation !== undefined) u.affiliation = payload.affiliation;
         if (payload.nidn_or_orcid !== undefined) u.nidn_or_orcid = payload.nidn_or_orcid;
-        if (payload.new_password && payload.new_password.length >= 6) {
-          u.password_plain_demo = payload.new_password;
+        if (payload.new_password) {
+          u.password_hash = await SecurityCrypto.hashPasswordPBKDF2(String(payload.new_password));
         }
-        this._saveDemoDb(db);
+        await this._saveDemoDb(db);
         return { success: true, user: this._sanitizeUser(u), message: 'Profil berhasil diperbarui.' };
       }
 
       case 'updateCmsConfig': {
         const user = this._getDemoUserByToken(db);
         if (!ADMIN_ROLES.includes(user.role)) throw new Error('Akses ditolak.');
-        db.CMS_Config = { ...db.CMS_Config, ...payload };
+        const safePayload = { ...payload };
+        if (safePayload.logo_url !== undefined) {
+          safePayload.logo_url = SecurityCrypto.sanitizeUrl(safePayload.logo_url, true) || APP_CONFIG.DEFAULT_CMS.logo_url;
+        }
+        if (safePayload.template_doc_url !== undefined) {
+          safePayload.template_doc_url = SecurityCrypto.sanitizeUrl(safePayload.template_doc_url);
+        }
+        db.CMS_Config = { ...db.CMS_Config, ...safePayload };
         this._appendDemoLog(db, user.id, 'UPDATE_CMS', 'Memperbarui konfigurasi White-Label CMS.');
-        this._saveDemoDb(db);
+        await this._saveDemoDb(db);
         return { success: true, data: db.CMS_Config, message: 'Pengaturan White-Label CMS berhasil disimpan!' };
       }
 

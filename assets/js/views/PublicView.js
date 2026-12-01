@@ -372,14 +372,9 @@ export class PublicView {
           <div class="text-sm font-bold text-cms-secondary">${UiComponents.escapeHtml(config?.site_name || 'SemnasRistekSI')}</div>
           ${
             isDemoMode
-              ? `<div class="w-full text-left bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
-                  <div class="font-bold mb-1">Mode Demo Aktif (Klik Cepat Akun Uji Coba):</div>
-                  <div class="flex flex-wrap gap-1.5">
-                    <button type="button" data-quick-login="kaprodi.si" class="px-2 py-1 rounded bg-white border border-amber-300 font-semibold hover:bg-amber-100">Kaprodi (Bu Za'imatun)</button>
-                    <button type="button" data-quick-login="sekprodi.si" class="px-2 py-1 rounded bg-white border border-amber-300 font-semibold hover:bg-amber-100">Sekprodi (Bu Dwi Marlina)</button>
-                    <button type="button" data-quick-login="reviewer.si" class="px-2 py-1 rounded bg-white border border-amber-300 font-semibold hover:bg-amber-100">Reviewer</button>
-                    <button type="button" data-quick-login="penulis.si" class="px-2 py-1 rounded bg-white border border-amber-300 font-semibold hover:bg-amber-100">Penulis (Author)</button>
-                  </div>
+              ? `<div class="w-full text-left bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs text-slate-700">
+                  <div class="font-bold text-cms-secondary mb-1">🔒 Autentikasi Terenkripsi (AES-256-GCM + PBKDF2-SHA256)</div>
+                  <p class="text-[11px] leading-relaxed">Masukkan username dan password akun resmi Anda. Password tidak pernah disimpan dalam bentuk plaintext.</p>
                 </div>`
               : ''
           }
@@ -426,7 +421,7 @@ export class PublicView {
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
-              <input type="password" name="password" required minlength="6" placeholder="minimal 6 karakter" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="minimal 8 karakter" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -472,14 +467,6 @@ export class PublicView {
 
         root.querySelectorAll('.auth-tab').forEach((btn) => {
           btn.addEventListener('click', () => setTab(btn.dataset.authTab));
-        });
-
-        root.querySelectorAll('[data-quick-login]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            setTab('login');
-            loginForm.querySelector('[name="username"]').value = btn.dataset.quickLogin;
-            loginForm.querySelector('[name="password"]').value = 'UnindraSI2026!';
-          });
         });
 
         loginForm.addEventListener('submit', async (e) => {

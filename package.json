@@ -1,0 +1,13 @@
+{
+  "name": "semnasristeksi-ojs",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SemnasRistekSI - Open Journal Systems Prodi Sistem Informasi UNINDRA (Secured White-Label CMS)",
+  "scripts": {
+    "build": "node scripts/build-secure.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "javascript-obfuscator": "^4.1.1"
+  }
+}

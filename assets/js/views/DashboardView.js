@@ -800,7 +800,7 @@ export class DashboardView {
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Password Baru (kosongkan jika tidak ingin mengganti)</label>
-            <input type="password" name="new_password" minlength="6" placeholder="Minimal 6 karakter" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="password" name="new_password" minlength="8" autocomplete="new-password" placeholder="Minimal 8 karakter" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div class="flex justify-end">
             <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-bold btn-primary-cms">Simpan Profil</button>
