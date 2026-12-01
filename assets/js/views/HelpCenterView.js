@@ -70,7 +70,7 @@ export class HelpCenterView {
         <!-- Panel 3: FAQ -->
         <div data-help-panel="faq" class="hidden space-y-3">
           ${[
-            ['Berapa batas maksimal skor plagiasi (Turnitin)?', 'Naskah yang diterima di Jurnal Sistem Informasi UNINDRA idealnya memiliki tingkat kemiripan (similarity index) maksimal 20% sesuai standar akreditasi SINTA.'],
+            ['Berapa batas maksimal skor plagiasi (Turnitin)?', 'Naskah yang diterima di SemnasRistekSI idealnya memiliki tingkat kemiripan (similarity index) maksimal 20% sesuai standar akreditasi SINTA.'],
             ['Format file apa saja yang bisa diunggah?', 'Untuk pengiriman awal & revisi disarankan format Microsoft Word (.docx) atau PDF (.pdf) dengan ukuran maksimal 8 MB.'],
             ['Bagaimana cara mendapatkan LoA (Letter of Acceptance)?', 'LoA tidak perlu diminta manual lewat WhatsApp. Begitu Editor/Kaprodi mengubah status naskah Anda menjadi Accepted, tombol "Unduh LoA Resmi (PDF)" akan langsung muncul di Dashboard Penulis.'],
             ['Apakah dosen bisa menjadi Reviewer sekaligus Penulis?', 'Bisa. Silakan hubungi Kaprodi (Bu Za\'imatun) atau Sekprodi (Bu Dwi Marlina) untuk pengaturan peran melalui menu Manajemen Pengguna.']

@@ -18,8 +18,8 @@ export const APP_CONFIG = {
   STORAGE_KEYS: {
     TOKEN: 'ojs_unindra_token',
     USER: 'ojs_unindra_user',
-    CMS_CACHE: 'ojs_unindra_cms_cache',
-    DEMO_DB: 'ojs_unindra_demo_db_v1',
+    CMS_CACHE: 'semnasristeksi_cms_cache_v2',
+    DEMO_DB: 'semnasristeksi_demo_db_v2',
     TOUR_DONE_PREFIX: 'ojs_unindra_tour_done_'
   },
 
@@ -28,8 +28,8 @@ export const APP_CONFIG = {
 
   // Nilai default White-Label CMS khas UNINDRA (terpakai sebelum sinkron dari sheet CMS_Config)
   DEFAULT_CMS: {
-    site_name: 'Jurnal Sistem Informasi UNINDRA (JSI-UNINDRA)',
-    site_tagline: 'Open Journal Systems Terakreditasi - Program Studi Sistem Informasi',
+    site_name: 'SemnasRistekSI',
+    site_tagline: 'Open Journal Systems Terakreditasi - Program Studi Sistem Informasi UNINDRA',
     institution_name: 'Universitas Indraprasta PGRI (UNINDRA)',
     department_name: 'Program Studi Sistem Informasi - Fakultas Teknik dan Ilmu Komputer',
     logo_url: 'assets/img/logo-unindra-default.svg',

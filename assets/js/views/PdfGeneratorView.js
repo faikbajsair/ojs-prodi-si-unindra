@@ -14,7 +14,7 @@ export class PdfGeneratorView {
     const cfg = { ...APP_CONFIG.DEFAULT_CMS, ...config };
     const todayStr = UiComponents.formatDate(new Date().toISOString());
     const year = new Date().getFullYear();
-    const loaNumber = `No. ${String(submission.id || '000').replace(/[^A-Z0-9]/g, '').slice(-6)}/LoA/JSI-UNINDRA/${year}`;
+    const loaNumber = `No. ${String(submission.id || '000').replace(/[^A-Z0-9]/g, '').slice(-6)}/LoA/SemnasRistekSI/${year}`;
     const logoSrc = cfg.logo_url || APP_CONFIG.DEFAULT_CMS.logo_url;
 
     const documentHtml = `

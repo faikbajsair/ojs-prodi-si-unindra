@@ -84,8 +84,8 @@ const SCHEMA = {
 };
 
 const DEFAULT_CMS_CONFIG = {
-  site_name: 'Jurnal Sistem Informasi UNINDRA (JSI-UNINDRA)',
-  site_tagline: 'Open Journal Systems Terakreditasi - Program Studi Sistem Informasi',
+  site_name: 'SemnasRistekSI',
+  site_tagline: 'Open Journal Systems Terakreditasi - Program Studi Sistem Informasi UNINDRA',
   institution_name: 'Universitas Indraprasta PGRI (UNINDRA)',
   department_name: 'Program Studi Sistem Informasi - Fakultas Teknik dan Ilmu Komputer',
   logo_url: 'assets/img/logo-unindra-default.svg',
@@ -297,7 +297,7 @@ function doGet(e) {
       case 'health':
         return jsonResponse_({
           success: true,
-          service: 'OJS Prodi SI UNINDRA API',
+          service: 'SemnasRistekSI - OJS Prodi SI UNINDRA API',
           version: '1.0.0',
           timestamp: new Date().toISOString()
         });

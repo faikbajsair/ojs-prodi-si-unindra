@@ -1,4 +1,4 @@
-# OJS Program Studi Sistem Informasi UNINDRA (White-Label CMS)
+# SemnasRistekSI — OJS Program Studi Sistem Informasi UNINDRA (White-Label CMS)
 
 Aplikasi **Open Journal Systems (OJS)** modern, responsif (Desktop, Tablet, Mobile), ramah pemula, dan berarsitektur **White-Label CMS** dengan konsep **Zero-Recurring-Cost** (Frontend statis di Vercel + Backend RESTful Google Apps Script + Database Google Spreadsheet + Penyimpanan File Google Drive).
 

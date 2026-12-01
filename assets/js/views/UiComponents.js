@@ -120,7 +120,7 @@ export class UiComponents {
     const author = article.author_name || 'Penulis';
     const year = article.year || new Date(article.published_at || Date.now()).getFullYear();
     const title = article.title || 'Untitled';
-    const journal = config.site_name || 'Jurnal Sistem Informasi UNINDRA';
+    const journal = config.site_name || 'SemnasRistekSI';
     const vol = article.volume || '1';
     const num = article.number || '1';
     const pages = article.pages || '1-10';

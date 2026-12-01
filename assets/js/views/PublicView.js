@@ -369,7 +369,7 @@ export class PublicView {
       <div class="space-y-5">
         <div class="flex flex-col items-center text-center gap-2">
           <img src="${UiComponents.escapeHtml(logoSrc)}" alt="Logo" class="w-14 h-14 object-contain" />
-          <div class="text-sm font-bold text-cms-secondary">${UiComponents.escapeHtml(config?.site_name || 'OJS Prodi SI UNINDRA')}</div>
+          <div class="text-sm font-bold text-cms-secondary">${UiComponents.escapeHtml(config?.site_name || 'SemnasRistekSI')}</div>
           ${
             isDemoMode
               ? `<div class="w-full text-left bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
