@@ -10,9 +10,8 @@
  */
 
 export const APP_CONFIG = {
-  // Tempelkan URL Web App Google Apps Script Anda di sini:
-  // Contoh: 'https://script.google.com/macros/s/AKfycbxxxxxxxxxxxxxxxxx/exec'
-  GAS_WEB_APP_URL: '',
+  // URL Web App Google Apps Script (Production Backend):
+  GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbzpBh722WA85ZHBKZ-UhFA-r-s6SXXhyJSCu7sJwm4CMozpCgJLBsjWw4EgPeSRLg_d/exec',
 
   // Kunci penyimpanan sesi & cache lokal (seluruh payload dienkripsi AES-256-GCM)
   STORAGE_KEYS: {
