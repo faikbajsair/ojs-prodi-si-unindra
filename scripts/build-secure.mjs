@@ -40,7 +40,7 @@ async function bundleAndObfuscateJs(entryFile, outFile) {
     disableConsoleOutput: true,
     identifierNamesGenerator: 'hexadecimal',
     renameGlobals: false,
-    selfDefending: true,
+    selfDefending: false,
     simplify: true,
     splitStrings: true,
     splitStringsChunkLength: 10,
