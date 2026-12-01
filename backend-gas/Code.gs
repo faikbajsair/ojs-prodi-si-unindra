@@ -1561,23 +1561,26 @@ function handleUploadFile_(token, payload) {
 }
 
 function getOrCreateDriveStorageFolder_(subFolderName) {
-  let rootFolder = null;
-  if (typeof DRIVE_ROOT_FOLDER_ID !== 'undefined' && DRIVE_ROOT_FOLDER_ID) {
-    try {
-      rootFolder = DriveApp.getFolderById(DRIVE_ROOT_FOLDER_ID);
-    } catch (e) {
-      rootFolder = null;
-    }
-  }
-  if (!rootFolder) {
-    const rootIter = DriveApp.getFoldersByName(DRIVE_ROOT_FOLDER_NAME);
-    rootFolder = rootIter.hasNext()
-      ? rootIter.next()
-      : DriveApp.createFolder(DRIVE_ROOT_FOLDER_NAME);
-  }
-
   const allowedSub = ['manuscripts', 'published_pdfs', 'plagiarism_reports', 'reviews', 'cms_assets'];
   const targetSub = allowedSub.indexOf(subFolderName) !== -1 ? subFolderName : 'manuscripts';
+
+  // 1. Coba gunakan folder ID spesifik jika akun eksekutor memiliki akses tulis
+  if (typeof DRIVE_ROOT_FOLDER_ID !== 'undefined' && DRIVE_ROOT_FOLDER_ID) {
+    try {
+      const boundFolder = DriveApp.getFolderById(DRIVE_ROOT_FOLDER_ID);
+      const subIter = boundFolder.getFoldersByName(targetSub);
+      if (subIter.hasNext()) return subIter.next();
+      return boundFolder.createFolder(targetSub);
+    } catch (e) {
+      // Fallback ke My Drive pemilik script jika folder ID hanya Viewer / akses ditolak
+    }
+  }
+
+  // 2. Fallback: buat/gunakan OJS_SI_UNINDRA_STORAGE di My Drive pemilik script
+  const rootIter = DriveApp.getFoldersByName(DRIVE_ROOT_FOLDER_NAME);
+  const rootFolder = rootIter.hasNext()
+    ? rootIter.next()
+    : DriveApp.createFolder(DRIVE_ROOT_FOLDER_NAME);
 
   const subIter = rootFolder.getFoldersByName(targetSub);
   return subIter.hasNext() ? subIter.next() : rootFolder.createFolder(targetSub);
