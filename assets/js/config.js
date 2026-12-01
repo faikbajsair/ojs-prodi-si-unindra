@@ -17,8 +17,8 @@ export const APP_CONFIG = {
   // Kunci penyimpanan sesi & cache lokal (seluruh payload dienkripsi AES-256-GCM)
   STORAGE_KEYS: {
     SESSION_ENC: '__srk_session_enc_v3',
-    CMS_CACHE: '__srk_cms_enc_v5',
-    DEMO_DB: '__srk_db_enc_v5',
+    CMS_CACHE: '__srk_cms_enc_v3',
+    DEMO_DB: '__srk_db_enc_v4',
     TOUR_DONE_PREFIX: '__srk_tour_',
     LEGACY_KEYS: [
       'ojs_unindra_token',
@@ -27,9 +27,7 @@ export const APP_CONFIG = {
       'ojs_unindra_demo_db_v1',
       'semnasristeksi_cms_cache_v2',
       'semnasristeksi_demo_db_v2',
-      '__srk_cms_enc_v3',
-      '__srk_db_enc_v3',
-      '__srk_db_enc_v4'
+      '__srk_db_enc_v3'
     ]
   },
 

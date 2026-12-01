@@ -15,7 +15,7 @@ export class PdfGeneratorView {
     const todayStr = UiComponents.formatDate(new Date().toISOString());
     const year = new Date().getFullYear();
     const loaNumber = `No. ${String(submission.id || '000').replace(/[^A-Z0-9]/g, '').slice(-6)}/LoA/SemnasRistekSI/${year}`;
-    const logoSrc = cfg.logo_url || APP_CONFIG.DEFAULT_CMS.logo_url;
+    const logoSrc = (cfg.logo_url && !String(cfg.logo_url).includes('logo-unindra-default.svg')) ? cfg.logo_url : APP_CONFIG.DEFAULT_CMS.logo_url;
 
     const documentHtml = `
       <div id="printable-document" class="bg-white text-slate-900 p-8 sm:p-10 mx-auto border border-slate-200 shadow-sm" style="max-width: 794px; font-family: 'Times New Roman', Georgia, serif;">
@@ -130,7 +130,7 @@ export class PdfGeneratorView {
     const cfg = { ...APP_CONFIG.DEFAULT_CMS, ...config };
     const dateStr = UiComponents.formatDate(review.reviewed_at || new Date().toISOString());
     const certNumber = `CERT-REV/${String(review.id || '001').replace(/[^A-Z0-9]/g, '').slice(-6)}/${new Date().getFullYear()}`;
-    const logoSrc = cfg.logo_url || APP_CONFIG.DEFAULT_CMS.logo_url;
+    const logoSrc = (cfg.logo_url && !String(cfg.logo_url).includes('logo-unindra-default.svg')) ? cfg.logo_url : APP_CONFIG.DEFAULT_CMS.logo_url;
 
     const documentHtml = `
       <div id="printable-document" class="bg-white text-slate-900 mx-auto relative overflow-hidden" style="max-width: 960px; border: 12px solid ${UiComponents.escapeHtml(cfg.secondary_color)}; padding: 36px 44px; font-family: Georgia, serif;">

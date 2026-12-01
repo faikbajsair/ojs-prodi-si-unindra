@@ -90,6 +90,9 @@ export class ApiService {
     if (decrypted && Array.isArray(decrypted.Users)) {
       if (!Array.isArray(decrypted.Sessions)) decrypted.Sessions = [];
       if (!Array.isArray(decrypted.ActivePresence)) decrypted.ActivePresence = [];
+      if (decrypted.CMS_Config && String(decrypted.CMS_Config.logo_url || '').includes('logo-unindra-default.svg')) {
+        decrypted.CMS_Config.logo_url = APP_CONFIG.DEFAULT_CMS.logo_url;
+      }
       return decrypted;
     }
     const seed = getInitialDemoDatabase();

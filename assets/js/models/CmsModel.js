@@ -60,7 +60,11 @@ export class CmsModel {
       }
     });
 
-    const safeLogo = SecurityCrypto.sanitizeUrl(cfg.logo_url, true) || APP_CONFIG.DEFAULT_CMS.logo_url;
+    // Migrasi otomatis: logo SVG lama -> logo resmi UNINDRA (PNG)
+    const rawLogo = String(cfg.logo_url || '').includes('logo-unindra-default.svg')
+      ? APP_CONFIG.DEFAULT_CMS.logo_url
+      : cfg.logo_url;
+    const safeLogo = SecurityCrypto.sanitizeUrl(rawLogo, true) || APP_CONFIG.DEFAULT_CMS.logo_url;
     document.querySelectorAll('[data-cms-logo]').forEach((img) => {
       img.src = safeLogo;
       img.onerror = () => {

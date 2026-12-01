@@ -364,7 +364,7 @@ export class PublicView {
    * Modal Login & Registrasi Mandiri (Penulis / Dosen UNINDRA)
    */
   static openAuthModal({ config, initialTab = 'login', isDemoMode = false, onLogin, onRegister }) {
-    const logoSrc = config?.logo_url || 'assets/img/logo-unindra.png';
+    const logoSrc = (config?.logo_url && !String(config.logo_url).includes('logo-unindra-default.svg')) ? config.logo_url : 'assets/img/logo-unindra.png';
     const bodyHtml = `
       <div class="space-y-5">
         <div class="flex flex-col items-center text-center gap-2">
