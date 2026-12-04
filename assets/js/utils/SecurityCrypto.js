@@ -270,23 +270,11 @@ export class SecurityCrypto {
   // ==========================================================================
 
   static async checkLoginLockout() {
-    const state = (await this.getSecureItem(LOCKOUT_KEY)) || { attempts: 0, lockedUntil: 0 };
-    const now = Date.now();
-    if (state.lockedUntil && now < state.lockedUntil) {
-      const waitSec = Math.ceil((state.lockedUntil - now) / 1000);
-      throw new Error(`Terlalu banyak percobaan login gagal. Coba lagi dalam ${waitSec} detik.`);
-    }
+    // Dinonaktifkan sesuai permintaan: tidak ada lockout percobaan login di client
   }
 
   static async recordLoginFailure() {
-    const state = (await this.getSecureItem(LOCKOUT_KEY)) || { attempts: 0, lockedUntil: 0 };
-    const now = Date.now();
-    const attempts = state.lockedUntil && now >= state.lockedUntil ? 1 : (state.attempts || 0) + 1;
-    const lockedUntil = attempts >= 5 ? now + 60 * 1000 : 0;
-    await this.setSecureItem(LOCKOUT_KEY, { attempts, lockedUntil });
-    if (lockedUntil) {
-      throw new Error('Akun dikunci sementara selama 60 detik karena 5 kali percobaan gagal.');
-    }
+    // Dinonaktifkan sesuai permintaan: tidak ada lockout percobaan login di client
   }
 
   static clearLoginFailures() {

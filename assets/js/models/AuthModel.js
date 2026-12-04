@@ -84,21 +84,15 @@ export class AuthModel {
   }
 
   static async login(username, password, rememberMe = true) {
-    await SecurityCrypto.checkLoginLockout();
     const derivedPassword = await SecurityCrypto.deriveTransportPassword(password);
-    try {
-      const res = await ApiService.post('login', {
-        username: String(username || '').trim(),
-        password: derivedPassword,
-        auth_format: 'sha256_v2'
-      });
-      SecurityCrypto.clearLoginFailures();
-      await this.saveSession(res.token, res.user, rememberMe);
-      return res;
-    } catch (err) {
-      await SecurityCrypto.recordLoginFailure();
-      throw err;
-    }
+    const res = await ApiService.post('login', {
+      username: String(username || '').trim(),
+      password: derivedPassword,
+      auth_format: 'sha256_v2'
+    });
+    SecurityCrypto.clearLoginFailures();
+    await this.saveSession(res.token, res.user, rememberMe);
+    return res;
   }
 
   static async register(formData) {

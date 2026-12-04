@@ -518,22 +518,11 @@ function verifyPassword_(candidatePassword, storedHash, authFormat) {
 }
 
 function checkLoginRateLimit_(identifier) {
-  const cache = CacheService.getScriptCache();
-  const key = 'login_fail_' + sha256Hex_(identifier).slice(0, 24);
-  const attempts = parseInt(cache.get(key) || '0', 10);
-  if (attempts >= MAX_LOGIN_ATTEMPTS) {
-    throw new Error('Terlalu banyak percobaan login gagal. Akun dikunci sementara selama 10 menit.');
-  }
+  // Dinonaktifkan agar tidak memblokir percobaan login pengguna
 }
 
 function recordLoginFailure_(identifier) {
-  const cache = CacheService.getScriptCache();
-  const key = 'login_fail_' + sha256Hex_(identifier).slice(0, 24);
-  const attempts = parseInt(cache.get(key) || '0', 10) + 1;
-  cache.put(key, String(attempts), LOGIN_LOCKOUT_SECONDS);
-  if (attempts >= MAX_LOGIN_ATTEMPTS) {
-    appendLog_('SECURITY', 'LOGIN_LOCKOUT', 'Blokir sementara brute-force untuk identifier: ' + identifier);
-  }
+  // Dinonaktifkan agar tidak memblokir percobaan login pengguna
 }
 
 function clearLoginFailures_(identifier) {
