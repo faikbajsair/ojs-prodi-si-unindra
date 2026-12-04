@@ -45,13 +45,14 @@
       </a>
 
       <!-- Desktop Menu -->
-      <nav class="hidden lg:flex items-center gap-6 text-xs font-semibold text-sky-100">
+      <nav class="hidden lg:flex items-center gap-5 text-xs font-semibold text-sky-100">
+        <a href="#semnas-2027" class="hover:text-white transition">Tema 2027</a>
+        <a href="#keynote-section" class="hover:text-white transition">Keynote</a>
+        <a href="#timeline-section" class="hover:text-white transition">Timeline &amp; Biaya</a>
         <a href="#current-issue" class="hover:text-white transition">Current Issue</a>
         <a href="#articles-section" class="hover:text-white transition">Artikel</a>
-        <a href="#archives-section" class="hover:text-white transition">Archives</a>
-        <a href="#focus-scope" class="hover:text-white transition">Focus &amp; Scope</a>
-        <a href="#editorial-section" class="hover:text-white transition">Editorial Team</a>
-        <a href="#guidelines-section" class="hover:text-white transition">Guidelines</a>
+        <a href="#focus-scope" class="hover:text-white transition">Scope</a>
+        <a href="#editorial-section" class="hover:text-white transition">Redaksi</a>
       </nav>
 
       <!-- Desktop Auth Actions -->
@@ -66,12 +67,14 @@
     <!-- Mobile Navigation Drawer -->
     <div id="mobile-nav-drawer" class="hidden lg:hidden bg-cms-secondary border-t border-white/15 px-4 py-4 space-y-3">
       <div class="grid grid-cols-2 gap-2 text-xs font-semibold text-sky-100">
+        <a href="#semnas-2027" class="p-2 rounded-lg hover:bg-white/10">Tema 2027</a>
+        <a href="#keynote-section" class="p-2 rounded-lg hover:bg-white/10">Keynote Speaker</a>
+        <a href="#timeline-section" class="p-2 rounded-lg hover:bg-white/10">Timeline &amp; Biaya</a>
         <a href="#current-issue" class="p-2 rounded-lg hover:bg-white/10">Current Issue</a>
         <a href="#articles-section" class="p-2 rounded-lg hover:bg-white/10">Artikel</a>
         <a href="#archives-section" class="p-2 rounded-lg hover:bg-white/10">Archives</a>
         <a href="#focus-scope" class="p-2 rounded-lg hover:bg-white/10">Focus &amp; Scope</a>
         <a href="#editorial-section" class="p-2 rounded-lg hover:bg-white/10">Editorial Team</a>
-        <a href="#guidelines-section" class="p-2 rounded-lg hover:bg-white/10">Author Guidelines</a>
       </div>
       <div id="mobile-auth-actions" class="flex flex-wrap gap-2 pt-2 border-t border-white/15"></div>
     </div>
@@ -82,17 +85,20 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         <div class="lg:col-span-8 space-y-5">
-          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-sky-100">
+          <div class="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-sky-100">
             <span class="w-2 h-2 rounded-full bg-cms-accent"></span>
-            <span data-cms-text="site_tagline">Open Journal Systems Terakreditasi - Program Studi Sistem Informasi</span>
+            <span data-cms-text="site_tagline">SEMNAS RISTEK 2027 &bull; Sabtu, 24 Juli 2027 (Daring / Zoom Meeting)</span>
           </div>
 
-          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight" data-cms-text="site_name">
-            SemnasRistekSI
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+            <span data-cms-text="site_name">SemnasRistekSI</span>
+            <span class="block text-lg sm:text-2xl font-bold text-cms-accent mt-2">
+              &ldquo;DATA INTELLIGENCE FOR THE FUTURE&rdquo;
+            </span>
           </h1>
 
           <p class="text-sm sm:text-base text-sky-100 max-w-2xl leading-relaxed">
-            Wadah publikasi riset ilmiah bereputasi yang menerapkan sistem <strong>Double-Blind Peer Review</strong>, penerbitan <strong>LoA Otomatis</strong>, dan indeksasi standar <strong>Google Scholar &amp; SINTA/ARJUNA</strong>.
+            <strong>Transformasi Data Science, Business Intelligence, dan Sistem Pendukung Keputusan untuk Masa Depan Bisnis.</strong> Seminar Nasional Riset dan Inovasi Teknologi ke-11 oleh Program Studi Sistem Informasi FTIK UNINDRA dengan sistem <strong>Double-Blind Peer Review</strong> &amp; <strong>LoA Otomatis</strong>.
           </p>
 
           <!-- Search Bar -->
@@ -100,7 +106,7 @@
             <input
               type="search"
               id="public-search-input"
-              placeholder="Cari artikel berdasarkan judul, penulis, atau kata kunci (misal: COBIT, TOGAF)..."
+              placeholder="Cari artikel berdasarkan judul, penulis, atau kata kunci (misal: Data Science, BI, DSS)..."
               class="flex-1 px-4 py-3 rounded-xl text-sm text-slate-900 bg-white shadow-lg focus:outline-none focus:ring-4 focus:ring-[var(--cms-accent)]/40"
             />
             <button type="submit" class="px-6 py-3 rounded-xl text-sm font-bold btn-accent-cms shadow-lg shrink-0">
@@ -113,26 +119,38 @@
             <button type="button" data-cta-submit class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold btn-accent-cms">
               Submit Naskah Sekarang →
             </button>
-            <a data-cms-template-link href="#" target="_blank" rel="noopener" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/25 text-white transition">
-              Download Template Jurnal (.docx)
+            <a href="https://drive.google.com/file/d/1Gq8dvzl_xzkobs1PY8wPN2MpN37Fm97C/view?usp=sharing" target="_blank" rel="noopener" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-cms-secondary hover:bg-sky-50 shadow-md transition inline-flex items-center gap-1.5">
+              <span>Unduh Proposal 2027 (PDF)</span>
             </a>
-            <button type="button" data-open-help class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-sky-100 hover:text-white underline">
-              Cara Submit (Ramah Pemula)
+            <a data-cms-template-link href="#" target="_blank" rel="noopener" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/25 text-white transition">
+              Download Template (.docx)
+            </a>
+            <button type="button" data-open-help class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-sky-100 hover:text-white underline">
+              Cara Submit
             </button>
           </div>
         </div>
 
-        <!-- Ringkasan Statistik & Identitas -->
+        <!-- Ringkasan Statistik & Countdown 2027 -->
         <div class="lg:col-span-4">
           <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 space-y-5 shadow-2xl">
             <div class="flex items-center gap-3.5">
               <img data-cms-logo src="assets/img/logo-unindra.png" alt="Logo" class="w-14 h-14 object-contain bg-white rounded-xl p-1.5" />
               <div>
-                <div class="text-xs uppercase tracking-wider text-sky-200 font-bold">Open Access Journal</div>
-                <div class="text-sm font-extrabold text-white">Lisensi CC BY-SA 4.0</div>
-                <div class="text-[11px] text-amber-200 font-semibold">Target Akreditasi SINTA / ARJUNA</div>
+                <div class="text-xs uppercase tracking-wider text-sky-200 font-bold">SEMNAS RISTEK 2027</div>
+                <div class="text-sm font-extrabold text-white">Sabtu, 24 Juli 2027</div>
+                <div class="text-[11px] text-amber-200 font-semibold">08:00 - 16:00 WIB &bull; Zoom Meeting</div>
               </div>
             </div>
+
+            <!-- Live Countdown -->
+            <div class="bg-slate-950/35 border border-white/15 rounded-xl p-3.5 text-center">
+              <div class="text-[10px] uppercase tracking-widest text-sky-200 font-bold mb-1">Menuju Hari Pelaksanaan</div>
+              <div id="semnas-countdown" class="text-sm sm:text-base font-extrabold text-cms-accent font-mono">
+                Menghitung mundur...
+              </div>
+            </div>
+
             <div class="grid grid-cols-3 gap-3 text-center">
               <div class="bg-white/10 rounded-xl p-3">
                 <div id="hero-stat-articles" class="text-2xl font-extrabold text-cms-accent">0</div>
@@ -155,6 +173,189 @@
 
   <!-- MAIN CONTENT -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-14">
+
+    <!-- 0. LANDING SECTION: TEMA 2027, TUJUAN & UNDUH PROPOSAL -->
+    <section id="semnas-2027" class="space-y-6">
+      <div class="academic-card p-6 sm:p-8 bg-gradient-to-br from-slate-900 via-[#0F2C59] to-[#17407E] text-white border-0 shadow-xl">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-8 space-y-3">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30">
+              PROPOSAL KEGIATAN &bull; JULI 2027
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold leading-snug">
+              DATA INTELLIGENCE FOR THE FUTURE
+            </h2>
+            <p class="text-sm text-sky-100 leading-relaxed">
+              <em>&ldquo;Transformasi Data Science, Business Intelligence, dan Sistem Pendukung Keputusan untuk Masa Depan Bisnis&rdquo;</em> &mdash; Ruang diseminasi hasil penelitian, pertukaran gagasan, dan kolaborasi akademisi serta praktisi industri menghadapi era Industri 5.0.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-2 text-xs text-sky-100">
+              <span class="px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 font-semibold">10 Tahun Konsisten (2017–2026)</span>
+              <span class="px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 font-semibold">1.152+ Artikel Terpublikasi</span>
+              <span class="px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 font-semibold">18+ Provinsi Se-Indonesia</span>
+            </div>
+          </div>
+          <div class="lg:col-span-4 bg-white/10 backdrop-blur border border-white/20 rounded-2xl p-5 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-200">Dokumen Resmi Kegiatan</div>
+            <div class="text-sm font-extrabold text-white">Proposal SEMNAS RISTEK 2027 (20 Halaman)</div>
+            <p class="text-xs text-sky-100 leading-relaxed">
+              Memuat latar belakang, susunan acara, rincian biaya, workflow pemakalah &amp; peserta, serta daftar dewan reviewer.
+            </p>
+            <div class="flex flex-col gap-2 pt-1">
+              <a href="https://drive.google.com/file/d/1Gq8dvzl_xzkobs1PY8wPN2MpN37Fm97C/view?usp=sharing" target="_blank" rel="noopener" class="w-full text-center px-4 py-2.5 rounded-xl text-xs font-bold btn-accent-cms shadow">
+                Buka / Unduh Proposal (PDF)
+              </a>
+              <a href="https://drive.google.com/uc?export=download&id=1Gq8dvzl_xzkobs1PY8wPN2MpN37Fm97C" target="_blank" rel="noopener" class="w-full text-center px-4 py-2 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 border border-white/25 text-white transition">
+                Direct Download PDF
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Tujuan Kegiatan -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="academic-card p-5 space-y-2">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cms-primary-soft text-cms-secondary">#1 Edukasi</span>
+          <h3 class="font-bold text-sm text-cms-secondary">Pemahaman Mendalam</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Meningkatkan wawasan mengenai perkembangan Data Science, Business Intelligence, dan Sistem Pendukung Keputusan.</p>
+        </div>
+        <div class="academic-card p-5 space-y-2">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900">#2 Teknologi Cerdas</span>
+          <h3 class="font-bold text-sm text-cms-secondary">Pemanfaatan Data</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Mendorong pemanfaatan data dan teknologi cerdas untuk keputusan bisnis yang tepat, terukur, dan bertanggung jawab.</p>
+        </div>
+        <div class="academic-card p-5 space-y-2">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900">#3 Kolaborasi</span>
+          <h3 class="font-bold text-sm text-cms-secondary">Akademisi &amp; Industri</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Forum kolaborasi akademisi, peneliti, dan praktisi industri untuk berbagi ide, tantangan, dan inovasi terbaru.</p>
+        </div>
+        <div class="academic-card p-5 space-y-2">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-900">#4 Industri 5.0</span>
+          <h3 class="font-bold text-sm text-cms-secondary">Kesiapan Organisasi</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Mempersiapkan sivitas dan organisasi menghadapi era Industri 5.0 dengan pendekatan Data Intelligence.</p>
+        </div>
+      </div>
+
+      <!-- Track Record 10 Tahun -->
+      <div class="academic-card p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold text-cms-secondary">Jejak Partisipasi 10 Tahun SEMNAS RISTEK (2017–2026)</h3>
+            <p class="text-xs text-slate-500">Diikuti akademisi &amp; praktisi dari DKI Jakarta, Jawa, Sumatera, Kalimantan, Sulawesi, Bali, NTB, NTT, Maluku Utara, hingga Papua.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-cms-secondary text-white">Total: 1.152 Artikel</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2 text-center">
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-bold text-slate-500">2017</div><div class="text-base font-extrabold text-cms-secondary">87</div></div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-bold text-slate-500">2018</div><div class="text-base font-extrabold text-cms-secondary">95</div></div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-bold text-slate-500">2019</div><div class="text-base font-extrabold text-cms-secondary">99</div></div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-bold text-slate-500">2020</div><div class="text-base font-extrabold text-cms-secondary">65</div></div>
+          <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200"><div class="text-[11px] font-bold text-sky-700">2021</div><div class="text-base font-extrabold text-cms-secondary">254</div></div>
+          <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200"><div class="text-[11px] font-bold text-sky-700">2022</div><div class="text-base font-extrabold text-cms-secondary">194</div></div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-bold text-slate-500">2023</div><div class="text-base font-extrabold text-cms-secondary">134</div></div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-bold text-slate-500">2024</div><div class="text-base font-extrabold text-cms-secondary">62</div></div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-bold text-slate-500">2025</div><div class="text-base font-extrabold text-cms-secondary">87</div></div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-bold text-slate-500">2026</div><div class="text-base font-extrabold text-cms-secondary">75</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 0B. KEYNOTE SPEAKER 2027 & HISTORY -->
+    <section id="keynote-section" class="space-y-5">
+      <div>
+        <h2 class="text-2xl font-extrabold text-cms-secondary">Keynote Speaker SEMNAS RISTEK 2027</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Menghadirkan pakar riset nasional serta melanjutkan tradisi pembicara kunci bereputasi sejak 2017.</p>
+      </div>
+
+      <div class="academic-card p-6 sm:p-7 bg-gradient-to-r from-[#0F2C59] to-[#133A76] text-white border-0">
+        <div class="flex flex-col md:flex-row gap-6 items-start md:items-center">
+          <div class="w-20 h-20 rounded-2xl bg-amber-400 text-slate-900 font-extrabold text-2xl flex items-center justify-center shrink-0 border-4 border-white/25 shadow-lg">
+            DS
+          </div>
+          <div class="space-y-2">
+            <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-amber-400 text-slate-900">
+              KEYNOTE SPEAKER UTAMA 2027
+            </span>
+            <h3 class="text-xl sm:text-2xl font-extrabold">
+              Prof. Danang Surya Candra, S.Si., M.Sc., Ph.D., ASEAN.Eng
+            </h3>
+            <p class="text-xs text-amber-200 font-semibold">
+              Peneliti Ahli Utama BRIN &bull; Guru Besar Penginderaan Jauh, AI, Machine Learning &amp; Deep Learning
+            </p>
+            <p class="text-xs sm:text-sm text-sky-100 leading-relaxed">
+              Ketua Kelompok Riset Geodata Pusat Riset Geoinformatika BRIN serta National Contact Point (NCP) GEO &amp; GEOSS Sekretariat INASA, BRIN. Lulusan S1 Matematika UNS, S2 Beihang University (China), dan Ph.D University of Queensland (Australia).
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="academic-card p-5 space-y-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Jejak Keynote Speaker Sebelumnya (2017–2026)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">2017 &bull; Romi Satria Wahono, Ph.D</div><div class="text-slate-500">CEO PT Braindevs</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">2018 &bull; Prof. Aris Junaidi, Ph.D</div><div class="text-slate-500">Kemenristek Dikti</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">2019 &bull; Prof. Teddy Mantoro, Ph.D</div><div class="text-slate-500">Integ Lab KICT, IIUM</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">2020 &bull; Abimanyu Wahjoewidayat</div><div class="text-slate-500">Pakar IT &amp; Solusindo</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">2021 &bull; Prof. Eko Indrajit, MBA</div><div class="text-slate-500">Rektor Pradita University</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">2022 &bull; Ir. Onno W. Purbo, Ph.D</div><div class="text-slate-500">Pendiri CNRG &amp; Pakar TI</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">2023 &bull; Dr. Andry Alamsyah</div><div class="text-slate-500">Presiden Asosiasi Ilmuwan Data</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">2024 &bull; Prof. Wisnu Jatmiko</div><div class="text-slate-500">IEEE Indonesia Chair</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">2025 &bull; Prof. Tole Sutikno, Ph.D</div><div class="text-slate-500">Ketua ESPERG</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">2026 &bull; Ir. Budi Rahardjo, Ph.D</div><div class="text-slate-500">Pakar Keamanan TI &amp; AI</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 0C. TIMELINE KEGIATAN & BIAYA PENDAFTARAN -->
+    <section id="timeline-section" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 academic-card p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-cms-primary-soft text-cms-secondary">Tanggal Penting</span>
+            <h2 class="text-xl font-extrabold text-cms-secondary mt-1.5">Timeline SEMNAS RISTEK 2027</h2>
+          </div>
+          <span class="text-xs font-bold text-slate-500">8 Tahapan</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">01. Mulai 1 Desember 2026</div><div class="text-slate-600 mt-0.5">Pendaftaran Peserta Non-Pemakalah</div></div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><div class="font-bold text-amber-900">02. 15 Des 2026 – 15 Feb 2027</div><div class="text-amber-800 mt-0.5">Penerimaan Artikel Gelombang 1</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">03. 25 Jan – 15 Apr 2027</div><div class="text-slate-600 mt-0.5">Administrasi Artikel Gel. 1 (APC &amp; Surat)*</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">04. 15 April 2027</div><div class="text-slate-600 mt-0.5">Camera Ready Artikel Gelombang 1</div></div>
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-200"><div class="font-bold text-sky-900">05. 16 Mar – 15 Mei 2027</div><div class="text-sky-800 mt-0.5">Penerimaan Artikel Gelombang 2</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">06. 16 Apr – 15 Jun 2027</div><div class="text-slate-600 mt-0.5">Administrasi Artikel Gel. 2 (APC &amp; Surat)*</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-cms-secondary">07. 15 Juni 2027</div><div class="text-slate-600 mt-0.5">Camera Ready Artikel Gelombang 2</div></div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="font-bold text-emerald-900">08. 24 Juli 2027 (08:00–16:00)</div><div class="text-emerald-800 mt-0.5">Hari Pelaksanaan SEMNAS RISTEK 2027</div></div>
+        </div>
+        <p class="text-[11px] text-slate-400">*Administrasi hanya untuk artikel yang dinyatakan diterima (Accepted).</p>
+      </div>
+
+      <div class="lg:col-span-5 academic-card p-6 space-y-4">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900">Biaya &amp; Narahubung</span>
+        <h2 class="text-xl font-extrabold text-cms-secondary">Kontribusi Peserta &amp; Pemakalah</h2>
+        <div class="space-y-2.5 text-xs">
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div>
+              <div class="font-bold text-slate-900">Peserta Non-Pemakalah</div>
+              <div class="text-[11px] text-emerald-700 font-semibold">Gratis 100 pendaftar pertama mahasiswa</div>
+            </div>
+            <span class="text-sm font-extrabold text-cms-secondary">Rp 50.000</span>
+          </div>
+          <div class="flex items-center justify-between p-3 rounded-xl bg-sky-50 border border-sky-200">
+            <div class="font-bold text-slate-900">Peserta Pemakalah Gelombang 1</div>
+            <span class="text-sm font-extrabold text-cms-secondary">Rp 150.000</span>
+          </div>
+          <div class="flex items-center justify-between p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="font-bold text-slate-900">Peserta Pemakalah Gelombang 2</div>
+            <span class="text-sm font-extrabold text-cms-secondary">Rp 250.000</span>
+          </div>
+        </div>
+        <div class="pt-2 border-t border-slate-100 text-xs space-y-1">
+          <div class="font-bold text-cms-secondary">Contact Person Panitia:</div>
+          <div class="text-slate-600">1. Dr. Dwi Marlina: <span class="font-bold text-slate-900">0813-8167-4008</span></div>
+          <div class="text-slate-600">2. Sekar Ageng P: <span class="font-bold text-slate-900">0813-8643-1638</span></div>
+        </div>
+      </div>
+    </section>
 
     <!-- 1. CURRENT ISSUE BANNER -->
     <section id="current-issue">
@@ -190,13 +391,13 @@
         <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-cms-primary-soft text-cms-secondary">Focus &amp; Scope</span>
         <h2 class="text-xl font-extrabold text-cms-secondary">Ruang Lingkup Keilmuan</h2>
         <p class="text-sm text-slate-600 leading-relaxed" data-cms-text="focus_scope">
-          Sistem Informasi Manajemen, Rekayasa Perangkat Lunak, Data Science &amp; Business Intelligence, Audit &amp; Tata Kelola TI (COBIT/ITIL), E-Government, Enterprise Architecture, UI/UX, serta Kecerdasan Buatan Terapan.
+          Data Intelligence, Data Science &amp; Mining, Machine Learning, Deep &amp; Generative AI, Business Intelligence, Sistem Pendukung Keputusan (DSS), CRM, Software Engineering, Cloud Computing, Internet of Things (IoT), E-Government, E-Commerce, E-Learning, serta Sistem Informasi Industri &amp; Tata Kota.
         </p>
         <div class="pt-2 grid grid-cols-2 gap-2.5 text-xs text-slate-700">
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold">✓ Frekuensi: 2x / Tahun (April &amp; Oktober)</div>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold">✓ Sistem Review: Double-Blind Peer Review</div>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold">✓ Batas Plagiasi: Maksimal 20%</div>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold">✓ Akses Terbuka: Open Access (Gratis Baca)</div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold">✓ Data Science, AI &amp; Ethic AI</div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold">✓ Business Intelligence &amp; DSS</div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold">✓ Double-Blind Peer Review</div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold">✓ Open Access (CC BY-SA 4.0)</div>
         </div>
       </div>
 
@@ -250,18 +451,24 @@
       </div>
 
       <div class="md:col-span-3 space-y-2 text-xs">
-        <div class="font-bold text-white uppercase tracking-wider mb-2">Navigasi Cepat</div>
-        <div><a href="#current-issue" class="hover:text-white">Current Issue</a></div>
-        <div><a href="#archives-section" class="hover:text-white">Arsip Edisi</a></div>
-        <div><a href="#editorial-section" class="hover:text-white">Dewan Redaksi</a></div>
+        <div class="font-bold text-white uppercase tracking-wider mb-2">Navigasi &amp; Dokumen</div>
+        <div><a href="#semnas-2027" class="hover:text-white">Tema &amp; Proposal 2027</a></div>
+        <div><a href="#keynote-section" class="hover:text-white">Keynote Speaker</a></div>
+        <div><a href="#timeline-section" class="hover:text-white">Timeline &amp; Biaya</a></div>
+        <div><a href="#current-issue" class="hover:text-white">Current Issue &amp; Arsip</a></div>
+        <div><a href="https://drive.google.com/file/d/1Gq8dvzl_xzkobs1PY8wPN2MpN37Fm97C/view?usp=sharing" target="_blank" rel="noopener" class="text-cms-accent font-bold hover:underline">Unduh Proposal 2027 (PDF)</a></div>
         <div><button type="button" data-open-help class="hover:text-white underline">Pusat Bantuan &amp; FAQ</button></div>
       </div>
 
-      <div class="md:col-span-4 space-y-2 text-xs">
-        <div class="font-bold text-white uppercase tracking-wider mb-2">Identitas Terbitan</div>
+      <div class="md:col-span-4 space-y-3 text-xs">
+        <div class="font-bold text-white uppercase tracking-wider">Terindeks &amp; Identitas</div>
+        <div class="flex flex-wrap items-center gap-3">
+          <img src="assets/img/google-scholar.png" alt="Google Scholar" class="h-8 object-contain bg-white rounded-lg px-2 py-1" />
+          <img src="assets/img/garuda.png" alt="Garuda Kemdikbud" class="h-8 object-contain bg-white rounded-lg px-2 py-1" />
+        </div>
         <div data-cms-text="issn_online">2988-XXXX (E-ISSN)</div>
         <div data-cms-text="issn_print">2988-YYYY (P-ISSN)</div>
-        <div class="pt-2">
+        <div class="pt-1">
           <button type="button" data-open-auth="login" class="px-4 py-2 rounded-xl text-xs font-bold btn-accent-cms">Login Pengelola / Penulis</button>
         </div>
       </div>

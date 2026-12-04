@@ -101,6 +101,14 @@ async function main() {
     path.join(ROOT, 'assets/img/logo-unindra-default.svg'),
     path.join(DIST, 'assets/img/logo-unindra-default.svg')
   );
+  copyFileSafe(
+    path.join(ROOT, 'assets/img/google-scholar.png'),
+    path.join(DIST, 'assets/img/google-scholar.png')
+  );
+  copyFileSafe(
+    path.join(ROOT, 'assets/img/garuda.png'),
+    path.join(DIST, 'assets/img/garuda.png')
+  );
 
   // 2. Minify CSS
   await minifyCss(

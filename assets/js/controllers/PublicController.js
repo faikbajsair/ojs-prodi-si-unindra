@@ -28,6 +28,7 @@ class PublicController {
     CmsModel.applyThemeToDOM(this.state.config);
     this.renderAuthButtons();
     this.renderModeBanner();
+    this.startCountdown();
     this.bindEvents();
 
     try {
@@ -258,6 +259,26 @@ class PublicController {
         document.getElementById('articles-section')?.scrollIntoView({ behavior: 'smooth' });
       }
     });
+  }
+
+  startCountdown() {
+    const el = document.getElementById('semnas-countdown');
+    if (!el) return;
+    const targetMs = new Date('2027-07-24T08:00:00+07:00').getTime();
+    const tick = () => {
+      const diff = targetMs - Date.now();
+      if (diff <= 0) {
+        el.textContent = 'SEDANG BERLANGSUNG / SELESAI';
+        return;
+      }
+      const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const h = String(Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))).padStart(2, '0');
+      const m = String(Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))).padStart(2, '0');
+      const s = String(Math.floor((diff % (1000 * 60)) / 1000)).padStart(2, '0');
+      el.textContent = `${d} Hari ${h} : ${m} : ${s}`;
+    };
+    tick();
+    setInterval(tick, 1000);
   }
 }
 
