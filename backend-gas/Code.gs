@@ -97,7 +97,7 @@ const DEFAULT_CMS_CONFIG = {
   footer_text: '© 2026 Program Studi Sistem Informasi Universitas Indraprasta PGRI (UNINDRA). Diterbitkan dengan lisensi CC BY-SA 4.0.',
   contact_email: 'jurnal.si@unindra.ac.id',
   editorial_address: 'Jl. Raya Tengah No. 80, Gedong, Pasar Rebo, Jakarta Timur 13760, DKI Jakarta',
-  template_doc_url: 'https://docs.google.com/document/d/1TemplateJurnalSIUNINDRA/edit',
+  template_doc_url: 'https://docs.google.com/document/d/17H7Po-svuBYtaueyGS8K8fL84wSbBSk2/edit?usp=sharing&ouid=113414010477854974922&rtpof=true&sd=true',
   focus_scope: 'Sistem Informasi Manajemen, Rekayasa Perangkat Lunak, Data Science & Business Intelligence, Audit & Tata Kelola TI (COBIT/ITIL), E-Government, Enterprise Architecture, UI/UX, serta Kecerdasan Buatan Terapan.',
   loa_signatory_name: "Bu Za'imatun",
   loa_signatory_title: 'Ketua Program Studi Sistem Informasi / Editor-in-Chief',
