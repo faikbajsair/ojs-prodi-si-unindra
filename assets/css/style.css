@@ -225,7 +225,18 @@ body {
   z-index: 9995 !important;
   box-shadow: 0 0 0 4px var(--cms-accent), 0 0 0 9999px rgba(9, 27, 56, 0.56) !important;
   border-radius: 0.75rem !important;
-  background-color: var(--cms-surface);
+}
+
+#sidebar-brand.tour-highlight,
+#dashboard-nav.tour-highlight,
+.sidebar-link.tour-highlight:not(.active) {
+  background-color: var(--cms-secondary) !important;
+  color: #FFFFFF !important;
+}
+
+.sidebar-link.active.tour-highlight {
+  background-color: var(--cms-accent) !important;
+  color: var(--cms-secondary) !important;
 }
 
 .tour-popover {
