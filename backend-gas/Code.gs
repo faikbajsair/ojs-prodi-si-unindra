@@ -300,15 +300,14 @@ function seedLegacyIssuesAndReviewers() {
 
   // 1. Perbarui ISSN resmi di CMS_Config bila masih placeholder
   const cmsSheet = getSheet_(SHEETS.CMS_CONFIG);
-  const cmsRows = sheetToObjects_(cmsSheet);
   const issnUpdates = {
     issn_online: '2527-5941 (E-ISSN)',
     issn_print: '2527-5321 (P-ISSN)'
   };
   Object.keys(issnUpdates).forEach(function (key) {
-    const found = cmsRows.find(function (r) { return r.key === key; });
-    if (found && (String(found.value).indexOf('2988-') === 0 || !found.value)) {
-      updateObjectRow_(cmsSheet, SCHEMA.CMS_Config, found._rowIndex, {
+    const found = findRowByField_(cmsSheet, 'key', key);
+    if (found && (String(found.obj.value || '').indexOf('2988-') === 0 || !found.obj.value)) {
+      updateObjectRow_(cmsSheet, SCHEMA.CMS_Config, found.rowIndex, {
         key: key,
         value: issnUpdates[key],
         updated_at: now
