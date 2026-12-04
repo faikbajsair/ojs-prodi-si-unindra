@@ -92,11 +92,11 @@ const DEFAULT_CMS_CONFIG = {
   primary_color: '#89CFF0',
   secondary_color: '#0F2C59',
   accent_color: '#F5B82E',
-  issn_online: '2988-XXXX (E-ISSN)',
-  issn_print: '2988-YYYY (P-ISSN)',
+  issn_online: '2527-5941 (E-ISSN)',
+  issn_print: '2527-5321 (P-ISSN)',
   footer_text: '© 2026 Program Studi Sistem Informasi Universitas Indraprasta PGRI (UNINDRA). Diterbitkan dengan lisensi CC BY-SA 4.0.',
   contact_email: 'jurnal.si@unindra.ac.id',
-  editorial_address: 'Jl. Raya Tengah No. 80, Gedong, Pasar Rebo, Jakarta Timur 13760, DKI Jakarta',
+  editorial_address: 'Kampus A: Jl. Nangka 58C Tanjung Barat, Jakarta Selatan 12530 | Kampus B: Jl. Raya Tengah No. 80, Pasar Rebo, Jakarta Timur 13760',
   template_doc_url: 'https://docs.google.com/document/d/17H7Po-svuBYtaueyGS8K8fL84wSbBSk2/edit?usp=sharing&ouid=113414010477854974922&rtpof=true&sd=true',
   focus_scope: 'Sistem Informasi Manajemen, Rekayasa Perangkat Lunak, Data Science & Business Intelligence, Audit & Tata Kelola TI (COBIT/ITIL), E-Government, Enterprise Architecture, UI/UX, serta Kecerdasan Buatan Terapan.',
   loa_signatory_name: "Bu Za'imatun",
@@ -288,6 +288,94 @@ function seedDefaultCmsConfig_(ss) {
       });
     }
   });
+}
+
+/**
+ * Sinkronisasi data resmi SEMNAS RISTEK (2017-2026) & 9 Reviewer Proposal 2027.
+ * Aman dijalankan berulang kali (idempoten): hanya menambah item yang belum ada.
+ */
+function seedLegacyIssuesAndReviewers() {
+  ensureSecuritySecrets_();
+  const now = new Date().toISOString();
+
+  // 1. Perbarui ISSN resmi di CMS_Config bila masih placeholder
+  const cmsSheet = getSheet_(SHEETS.CMS_CONFIG);
+  const cmsRows = sheetToObjects_(cmsSheet);
+  const issnUpdates = {
+    issn_online: '2527-5941 (E-ISSN)',
+    issn_print: '2527-5321 (P-ISSN)'
+  };
+  Object.keys(issnUpdates).forEach(function (key) {
+    const found = cmsRows.find(function (r) { return r.key === key; });
+    if (found && (String(found.value).indexOf('2988-') === 0 || !found.value)) {
+      updateObjectRow_(cmsSheet, SCHEMA.CMS_Config, found._rowIndex, {
+        key: key,
+        value: issnUpdates[key],
+        updated_at: now
+      });
+    }
+  });
+
+  // 2. Seed 10 Arsip Edisi Prosiding (2017-2026)
+  const issueSheet = getSheet_(SHEETS.ISSUES);
+  const existingIssues = {};
+  sheetToObjects_(issueSheet).forEach(function (i) { existingIssues[i.id] = true; });
+  const legacyIssues = [
+    { id: 'ISS-2026', volume: '10', number: '1', year: '2026', title: 'Prosiding SEMNAS RISTEK 2026', published_at: '2026-02-27T08:00:00.000Z' },
+    { id: 'ISS-2025', volume: '9', number: '1', year: '2025', title: 'Prosiding SEMNAS RISTEK 2025', published_at: '2025-06-24T08:00:00.000Z' },
+    { id: 'ISS-2024', volume: '8', number: '1', year: '2024', title: 'Prosiding SEMNAS RISTEK 2024', published_at: '2024-07-01T08:00:00.000Z' },
+    { id: 'ISS-2023', volume: '7', number: '1', year: '2023', title: 'Prosiding SEMNAS RISTEK 2023', published_at: '2023-07-01T08:00:00.000Z' },
+    { id: 'ISS-2022', volume: '6', number: '1', year: '2022', title: 'Prosiding SEMNAS RISTEK 2022', published_at: '2022-07-01T08:00:00.000Z' },
+    { id: 'ISS-2021', volume: '5', number: '1', year: '2021', title: 'Prosiding SEMNAS RISTEK 2021', published_at: '2021-07-01T08:00:00.000Z' },
+    { id: 'ISS-2020', volume: '4', number: '1', year: '2020', title: 'Prosiding SEMNAS RISTEK 2020', published_at: '2020-01-27T08:00:00.000Z' },
+    { id: 'ISS-2019', volume: '3', number: '1', year: '2019', title: 'Prosiding SEMNAS RISTEK 2019', published_at: '2019-01-24T08:00:00.000Z' },
+    { id: 'ISS-2018', volume: '2', number: '1', year: '2018', title: 'Prosiding SEMNAS RISTEK 2018', published_at: '2018-03-02T08:00:00.000Z' },
+    { id: 'ISS-2017', volume: '1', number: '1', year: '2017', title: 'Prosiding SEMNAS RISTEK 2017', published_at: '2017-03-03T08:00:00.000Z' }
+  ];
+  let addedIssues = 0;
+  legacyIssues.forEach(function (iss) {
+    if (!existingIssues[iss.id]) {
+      appendObjectRow_(issueSheet, SCHEMA.Issues, {
+        id: iss.id, volume: iss.volume, number: iss.number, year: iss.year,
+        title: iss.title, cover_url: '', status: 'published', published_at: iss.published_at
+      });
+      addedIssues++;
+    }
+  });
+
+  // 3. Seed 9 Reviewer Resmi (Lampiran 6 Proposal SEMNAS RISTEK 2027)
+  const userSheet = getSheet_(SHEETS.USERS);
+  const existingUsers = {};
+  sheetToObjects_(userSheet).forEach(function (u) {
+    existingUsers[String(u.username || '').toLowerCase()] = true;
+  });
+  const defaultPwd = hashPassword_(deriveTransportPasswordServer_('UnindraSI2026!'));
+  const reviewers = [
+    { id: 'USR-REV-001', username: 'rev.harisoetanto', full_name: 'Ir. Dr. Hari Soetanto, M.Kom', affiliation: 'Universitas Budi Luhur', email: 'hari.soetanto@reviewer.semnasristek.id' },
+    { id: 'USR-REV-002', username: 'rev.rusdah', full_name: 'Dr. Rusdah, M.Kom', affiliation: 'Universitas Budi Luhur', email: 'rusdah@reviewer.semnasristek.id' },
+    { id: 'USR-REV-003', username: 'rev.achmadsolichin', full_name: 'Dr. Ir. Achmad Solichin, M.T.I', affiliation: 'Universitas Budi Luhur', email: 'achmad.solichin@reviewer.semnasristek.id' },
+    { id: 'USR-REV-004', username: 'rev.totoharyanto', full_name: 'Dr. Toto Haryanto, M.Si', affiliation: 'IPB University', email: 'toto.haryanto@reviewer.semnasristek.id' },
+    { id: 'USR-REV-005', username: 'rev.amrilmutoi', full_name: 'Dr. Amril Mutoi Siregar, M.Kom', affiliation: 'Institut Teknologi Sains Bandung', email: 'amril.mutoi@reviewer.semnasristek.id' },
+    { id: 'USR-REV-006', username: 'rev.enengtita', full_name: 'Dr. Eneng Tita Tosida, M.Si., M.Kom', affiliation: 'Universitas Pakuan', email: 'eneng.tita@reviewer.semnasristek.id' },
+    { id: 'USR-REV-007', username: 'rev.endangsuhendar', full_name: 'Dr. Endang Suhendar, M.T', affiliation: 'Universitas Indraprasta PGRI', email: 'endang.suhendar@unindra.ac.id' },
+    { id: 'USR-REV-008', username: 'rev.intanmutia', full_name: 'Dr. Intan Mutia, S.T., M.M.S.I', affiliation: 'Universitas Indraprasta PGRI', email: 'intan.mutia@unindra.ac.id' },
+    { id: 'USR-REV-009', username: 'rev.yulianingsih', full_name: 'Dr. Yulianingsih, M.Kom', affiliation: 'Universitas Indraprasta PGRI', email: 'yulianingsih@unindra.ac.id' }
+  ];
+  let addedRev = 0;
+  reviewers.forEach(function (r) {
+    if (!existingUsers[r.username]) {
+      appendObjectRow_(userSheet, SCHEMA.Users, {
+        id: r.id, username: r.username, password_hash: defaultPwd,
+        full_name: r.full_name, email: r.email, affiliation: r.affiliation,
+        role: 'reviewer', nidn_or_orcid: '', status: 'active', created_at: now
+      });
+      addedRev++;
+    }
+  });
+
+  appendLog_('SYSTEM', 'SEED_LEGACY', 'Sinkronisasi arsip edisi (' + addedIssues + ') & reviewer (' + addedRev + ').');
+  Logger.log('seedLegacyIssuesAndReviewers() selesai. Edisi ditambahkan: ' + addedIssues + ', Reviewer ditambahkan: ' + addedRev);
+  return { success: true, addedIssues: addedIssues, addedReviewers: addedRev };
 }
 
 // ============================================================================
@@ -859,6 +947,11 @@ function handleGetPublicData_() {
     .filter(function (s) { return s.status === 'published'; })
     .map(function (s) {
       const author = userMap[s.author_id] || {};
+      const legacyParts = (!author.full_name && String(s.author_id || '').indexOf('LEGACY::') === 0)
+        ? String(s.author_id).split('::')
+        : null;
+      const resolvedAuthorName = author.full_name || (legacyParts && legacyParts[1]) || 'Penulis Terdaftar';
+      const resolvedAffiliation = author.affiliation || (legacyParts && legacyParts[2]) || '';
       const issue = issues.find(function (i) { return i.id === s.issue_id; }) || null;
       return {
         id: s.id,
@@ -868,8 +961,8 @@ function handleGetPublicData_() {
         number: issue ? issue.number : '',
         year: issue ? issue.year : '',
         author_id: s.author_id,
-        author_name: author.full_name || 'Penulis Terdaftar',
-        author_affiliation: author.affiliation || '',
+        author_name: resolvedAuthorName,
+        author_affiliation: resolvedAffiliation,
         author_orcid: author.nidn_or_orcid || '',
         title: s.title,
         abstract: s.abstract,
