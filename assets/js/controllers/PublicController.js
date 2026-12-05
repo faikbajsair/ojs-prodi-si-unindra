@@ -17,7 +17,9 @@ class PublicController {
       articles: [],
       editorialTeam: [],
       searchQuery: '',
-      selectedIssueId: ''
+      selectedIssueId: '',
+      currentPage: 1,
+      pageSize: 9
     };
   }
 
@@ -130,7 +132,7 @@ class PublicController {
       resetBtn.classList.toggle('hidden', !this.state.selectedIssueId && !this.state.searchQuery);
     }
 
-    PublicView.renderArticlesList(list, filterLabel);
+    PublicView.renderArticlesList(list, filterLabel, this.state.currentPage, this.state.pageSize);
   }
 
   handleUrlQueryParams() {
@@ -191,11 +193,13 @@ class PublicController {
       searchForm.addEventListener('submit', (e) => {
         e.preventDefault();
         this.state.searchQuery = searchInput.value.trim();
+        this.state.currentPage = 1;
         this.renderFilteredArticles();
         document.getElementById('articles-section')?.scrollIntoView({ behavior: 'smooth' });
       });
       searchInput.addEventListener('input', () => {
         this.state.searchQuery = searchInput.value.trim();
+        this.state.currentPage = 1;
         this.renderFilteredArticles();
       });
     }
@@ -204,6 +208,7 @@ class PublicController {
     document.getElementById('btn-reset-filter')?.addEventListener('click', () => {
       this.state.searchQuery = '';
       this.state.selectedIssueId = '';
+      this.state.currentPage = 1;
       if (searchInput) searchInput.value = '';
       this.renderFilteredArticles();
     });
@@ -255,8 +260,20 @@ class PublicController {
       const issueBtn = e.target.closest('[data-filter-issue]');
       if (issueBtn) {
         this.state.selectedIssueId = issueBtn.dataset.filterIssue;
+        this.state.currentPage = 1;
         this.renderFilteredArticles();
         document.getElementById('articles-section')?.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+
+      const pageBtn = e.target.closest('[data-articles-page]');
+      if (pageBtn && !pageBtn.disabled) {
+        const nextPage = parseInt(pageBtn.dataset.articlesPage, 10);
+        if (nextPage && nextPage > 0) {
+          this.state.currentPage = nextPage;
+          this.renderFilteredArticles();
+          document.getElementById('articles-section')?.scrollIntoView({ behavior: 'smooth' });
+        }
       }
     });
   }

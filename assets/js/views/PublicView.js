@@ -38,28 +38,43 @@ export class PublicView {
     `;
   }
 
-  static renderArticlesList(articles, activeFilterLabel = '') {
+  static renderArticlesList(articles, activeFilterLabel = '', page = 1, pageSize = 9) {
     const container = document.getElementById('articles-grid');
     const countEl = document.getElementById('articles-count-label');
     if (!container) return;
 
+    const total = articles.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const safePage = Math.min(Math.max(1, page), totalPages);
+    const startIdx = (safePage - 1) * pageSize;
+    const pagedArticles = articles.slice(startIdx, startIdx + pageSize);
+
     if (countEl) {
-      countEl.textContent = activeFilterLabel
-        ? `Menampilkan ${articles.length} artikel (${activeFilterLabel})`
-        : `Menampilkan ${articles.length} artikel terpublikasi`;
+      if (total === 0) {
+        countEl.textContent = activeFilterLabel
+          ? `Menampilkan 0 artikel (${activeFilterLabel})`
+          : 'Belum ada artikel terpublikasi';
+      } else {
+        const from = startIdx + 1;
+        const to = Math.min(startIdx + pagedArticles.length, total);
+        countEl.textContent = activeFilterLabel
+          ? `Menampilkan ${from}–${to} dari ${total} artikel (${activeFilterLabel})`
+          : `Menampilkan ${from}–${to} dari ${total} artikel terpublikasi`;
+      }
     }
 
-    if (!articles.length) {
+    if (!pagedArticles.length) {
       container.innerHTML = `
         <div class="col-span-full academic-card p-10 text-center">
           <p class="text-base font-bold text-slate-700 mb-1">Tidak ada artikel yang cocok dengan pencarian Anda</p>
           <p class="text-xs text-slate-500">Coba kata kunci lain atau klik "Reset Filter" untuk melihat semua artikel.</p>
         </div>
       `;
+      this.renderPagination(0, 1, pageSize);
       return;
     }
 
-    container.innerHTML = articles
+    container.innerHTML = pagedArticles
       .map((a) => {
         const keywords = String(a.keywords || '')
           .split(',')
@@ -121,6 +136,61 @@ export class PublicView {
         `;
       })
       .join('');
+
+    this.renderPagination(total, safePage, pageSize);
+  }
+
+  static renderPagination(totalItems, currentPage, pageSize) {
+    const el = document.getElementById('articles-pagination');
+    if (!el) return;
+
+    const totalPages = Math.ceil(totalItems / pageSize);
+    if (totalPages <= 1) {
+      el.innerHTML = '';
+      return;
+    }
+
+    const pages = [];
+    const addPage = (p) => {
+      if (!pages.includes(p)) pages.push(p);
+    };
+    addPage(1);
+    for (let p = Math.max(2, currentPage - 1); p <= Math.min(totalPages - 1, currentPage + 1); p++) {
+      addPage(p);
+    }
+    addPage(totalPages);
+
+    const itemsHtml = [];
+    let prev = 0;
+    pages.forEach((p) => {
+      if (prev && p - prev > 1) {
+        itemsHtml.push('<span class="px-2 text-xs text-slate-400 select-none">...</span>');
+      }
+      const isActive = p === currentPage;
+      itemsHtml.push(
+        `<button type="button" data-articles-page="${p}" class="min-w-[34px] h-8 px-2.5 rounded-lg text-xs font-bold transition ${
+          isActive
+            ? 'bg-cms-secondary text-white shadow-sm'
+            : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+        }">${p}</button>`
+      );
+      prev = p;
+    });
+
+    el.innerHTML = `
+      <div class="text-xs text-slate-500 font-medium">
+        Halaman <strong class="text-cms-secondary">${currentPage}</strong> dari <strong>${totalPages}</strong>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" data-articles-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''} class="px-3 h-8 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed">
+          ← Sebelumnya
+        </button>
+        ${itemsHtml.join('')}
+        <button type="button" data-articles-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''} class="px-3 h-8 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed">
+          Berikutnya →
+        </button>
+      </div>
+    `;
   }
 
   static renderArchives(issues, allArticles) {
