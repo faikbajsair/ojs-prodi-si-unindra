@@ -171,15 +171,95 @@ export class DashboardView {
                       )
                       .join('')}
                   </div>`
-                : `<ul class="space-y-2.5 text-xs text-slate-600">
-                    <li class="p-3 rounded-xl bg-cms-primary-soft border border-cms-primary-soft"><strong>1. Submit Naskah:</strong> Gunakan Wizard 3 langkah di menu "Submit Naskah Baru".</li>
-                    <li class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>2. Pantau Progres:</strong> Lihat Visual Status Tracker di menu "Naskah Saya & LoA".</li>
-                    <li class="p-3 rounded-xl bg-amber-50 border border-amber-200"><strong>3. Unduh LoA Otomatis:</strong> Begitu status Accepted, tombol PDF LoA langsung muncul.</li>
-                  </ul>`
+                : this._renderRoleWorkflowGuide(user.role)
             }
           </div>
         </div>
+
+        ${
+          logs && logs.length
+            ? `<div class="academic-card p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="font-bold text-cms-secondary text-base">Panduan Tahapan Alur Kerja OJS (Penulis Submit → Selesai)</h3>
+                    <p class="text-xs text-slate-500">Panduan ringkas sesuai peran <strong>${UiComponents.escapeHtml(ROLE_LABELS[user.role] || user.role)}</strong> agar proses pengelolaan berjalan lancar.</p>
+                  </div>
+                  <button type="button" id="btn-replay-tour-inline" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-100">Putar Tur Panduan</button>
+                </div>
+                ${this._renderRoleWorkflowGuide(user.role, true)}
+              </div>`
+            : ''
+        }
       </div>
+    `;
+  }
+
+  static _renderRoleWorkflowGuide(role, isGrid = false) {
+    const isEditorial = EDITORIAL_ROLES.includes(role);
+    const isReviewer = role === 'reviewer';
+
+    const steps = isEditorial
+      ? [
+          ['1. Penulis Submit Naskah', 'Penulis mendaftar & mengirim naskah (.docx/.pdf) lewat Wizard 3 Langkah. Status awal: Submitted.', 'bg-sky-50 border-sky-200 text-sky-900', ''],
+          ['2. Cek Template & Plagiasi', 'Buka menu "Manajemen Naskah", periksa kesesuaian template & input skor plagiasi (batas ≤ 20%).', 'bg-amber-50 border-amber-200 text-amber-900', 'editorial-submissions'],
+          ['3. Tugaskan Reviewer', 'Pada naskah masuk, klik "Tugaskan Reviewer" lalu pilih Dosen/Reviewer. Status otomatis menjadi Under Review.', 'bg-indigo-50 border-indigo-200 text-indigo-900', 'editorial-submissions'],
+          ['4. Pantau Review & Revisi', 'Reviewer menilai secara Double-Blind. Jika perlu perbaikan, ubah status ke Revision Required agar Penulis unggah revisi.', 'bg-orange-50 border-orange-200 text-orange-900', 'editorial-submissions'],
+          ['5. Putuskan Accepted (LoA)', 'Setelah layak, ubah status menjadi Accepted. Penulis langsung dapat mengunduh LoA resmi (PDF) dari dashboard.', 'bg-emerald-50 border-emerald-200 text-emerald-900', 'editorial-submissions'],
+          ['6. Terbitkan ke Issue (Publish)', 'Buat/siapkan edisi di menu "Volume & Nomor (Issues)", lalu pilih Published pada naskah & unggah PDF final.', 'bg-teal-50 border-teal-200 text-teal-900', 'editorial-issues']
+        ]
+      : isReviewer
+      ? [
+          ['1. Penulis Submit & Editor Menugaskan', 'Penulis mengirim naskah → Kaprodi/Sekprodi/Editor memeriksa & menugaskan naskah tersebut kepada Anda.', 'bg-sky-50 border-sky-200 text-sky-900', ''],
+          ['2. Buka Menu "Tugas Review (Double-Blind)"', 'Klik menu "Tugas Review (Double-Blind)" di sidebar kiri. Naskah tampil tanpa identitas penulis (anonim).', 'bg-amber-50 border-amber-200 text-amber-900', 'reviewer-queue'],
+          ['3. Unduh Naskah & Isi Penilaian', 'Unduh file naskah, pilih rekomendasi (Accept / Minor / Major / Reject), lalu isi catatan untuk Penulis & Editor.', 'bg-indigo-50 border-indigo-200 text-indigo-900', 'reviewer-queue'],
+          ['4. Kirim Review & Unduh E-Sertifikat', 'Setelah klik "Kirim Hasil Review", tombol "Unduh E-Sertifikat Reviewer (PDF)" langsung aktif otomatis!', 'bg-emerald-50 border-emerald-200 text-emerald-900', 'reviewer-queue']
+        ]
+      : [
+          ['1. Submit Naskah', 'Gunakan Wizard 3 langkah di menu "Submit Naskah Baru" dengan template resmi.', 'bg-cms-primary-soft border-cms-primary-soft text-cms-secondary', 'author-submit'],
+          ['2. Seleksi & Review Double-Blind', 'Editor memeriksa plagiasi (≤ 20%) & menugaskan Reviewer. Pantau progres di "Naskah Saya & LoA".', 'bg-slate-50 border-slate-200 text-slate-800', 'author-submissions'],
+          ['3. Unggah Revisi (Jika Diminta)', 'Jika status Revision Required, baca catatan reviewer lalu unggah file revisi di kartu naskah Anda.', 'bg-orange-50 border-orange-200 text-orange-900', 'author-submissions'],
+          ['4. Unduh LoA Otomatis & Terbit', 'Begitu status Accepted, tombol PDF LoA resmi langsung muncul sebelum artikel diterbitkan ke Prosiding.', 'bg-amber-50 border-amber-200 text-amber-900', 'author-submissions']
+        ];
+
+    if (isGrid) {
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          ${steps
+            .map(
+              ([title, desc, cls, nav]) => `
+            <div class="p-3.5 rounded-xl border ${cls} flex flex-col justify-between gap-2">
+              <div>
+                <div class="font-bold mb-1">${title}</div>
+                <p class="opacity-90 leading-relaxed">${desc}</p>
+              </div>
+              ${
+                nav
+                  ? `<button type="button" data-quick-nav="${nav}" class="self-start text-[11px] font-bold underline mt-1">Buka Menu →</button>`
+                  : ''
+              }
+            </div>`
+            )
+            .join('')}
+        </div>
+      `;
+    }
+
+    return `
+      <ul class="space-y-2.5 text-xs">
+        ${steps
+          .map(
+            ([title, desc, cls, nav]) => `
+          <li class="p-3 rounded-xl border ${cls} flex items-start justify-between gap-2">
+            <div><strong>${title}:</strong> ${desc}</div>
+            ${
+              nav
+                ? `<button type="button" data-quick-nav="${nav}" class="shrink-0 text-[11px] font-bold underline">Buka →</button>`
+                : ''
+            }
+          </li>`
+          )
+          .join('')}
+      </ul>
     `;
   }
 

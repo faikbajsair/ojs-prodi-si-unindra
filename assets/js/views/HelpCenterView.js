@@ -12,9 +12,10 @@ export class HelpCenterView {
       <div class="space-y-6">
         <!-- Tab Navigasi Help Center -->
         <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3" id="help-tabs">
-          <button type="button" data-help-tab="alur" class="help-tab-btn px-4 py-2 rounded-lg text-sm font-bold bg-cms-secondary text-white">1. Alur Submit Jurnal</button>
-          <button type="button" data-help-tab="reviewer" class="help-tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">2. Panduan Reviewer</button>
-          <button type="button" data-help-tab="faq" class="help-tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">3. FAQ Pemula</button>
+          <button type="button" data-help-tab="alur" class="help-tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-cms-secondary text-white">1. Alur Penulis</button>
+          <button type="button" data-help-tab="pengelola" class="help-tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">2. Alur Kaprodi / Sekprodi</button>
+          <button type="button" data-help-tab="reviewer" class="help-tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">3. Panduan Reviewer</button>
+          <button type="button" data-help-tab="faq" class="help-tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">4. FAQ</button>
         </div>
 
         <!-- Panel 1: Alur Submit -->
@@ -50,12 +51,30 @@ export class HelpCenterView {
           </div>
         </div>
 
-        <!-- Panel 2: Panduan Reviewer -->
+        <!-- Panel 2: Alur Pengelola (Kaprodi / Sekprodi / Editor) -->
+        <div data-help-panel="pengelola" class="hidden space-y-4">
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-4">
+            <h4 class="font-bold text-cms-secondary text-sm mb-1">Alur Kerja Kaprodi, Sekprodi &amp; Tim Editor (End-to-End)</h4>
+            <p class="text-xs text-slate-700 leading-relaxed">
+              Reviewer tidak dapat melihat naskah masuk secara otomatis sebelum ditugaskan oleh Pengelola/Editor demi menjaga prinsip <em>Double-Blind Peer Review</em>.
+            </p>
+          </div>
+          <ol class="list-decimal list-inside space-y-2.5 text-sm text-slate-700">
+            <li><strong>Penulis Submit Naskah:</strong> Penulis mendaftar dan mengirim naskah (.docx/.pdf) lewat Wizard 3 Langkah.</li>
+            <li><strong>Cek Plagiasi &amp; Kelengkapan:</strong> Buka menu <strong>Manajemen Naskah</strong>, periksa template dan input skor plagiasi (batas ≤ 20%).</li>
+            <li><strong>Tugaskan Reviewer:</strong> Klik tombol <strong>Tugaskan Reviewer</strong> pada naskah, lalu pilih Dosen/Reviewer. Status naskah berubah menjadi <em>Under Review</em> dan naskah langsung muncul di akun Reviewer tersebut.</li>
+            <li><strong>Pantau Hasil Review &amp; Revisi:</strong> Jika Reviewer menyarankan revisi, ubah status ke <em>Revision Required</em> agar Penulis mengunggah file perbaikan.</li>
+            <li><strong>Putuskan Accepted (LoA Otomatis):</strong> Jika layak terbit, ubah status ke <em>Accepted</em>. Penulis langsung bisa mengunduh <strong>LoA resmi (PDF)</strong>.</li>
+            <li><strong>Publish ke Volume/Nomor:</strong> Buat/pilih edisi di menu <strong>Volume &amp; Nomor (Issues)</strong>, unggah PDF final, dan ubah status menjadi <em>Published</em> agar tayang di Portal Publik.</li>
+          </ol>
+        </div>
+
+        <!-- Panel 3: Panduan Reviewer -->
         <div data-help-panel="reviewer" class="hidden space-y-4">
           <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
             <h4 class="font-bold text-amber-900 text-sm mb-1">Prinsip Double-Blind Peer Review</h4>
             <p class="text-xs text-amber-800 leading-relaxed">
-              Sistem otomatis menyembunyikan nama, email, dan afiliasi penulis di Dashboard Reviewer. Sebaliknya, penulis tidak akan mengetahui identitas Reviewer demi menjaga objektivitas akreditasi SINTA/ARJUNA.
+              Naskah baru akan muncul di akun Anda <strong>setelah ditugaskan oleh Kaprodi/Sekprodi/Editor</strong>. Sistem otomatis menyembunyikan nama, email, dan afiliasi penulis di Dashboard Reviewer.
             </p>
           </div>
           <ol class="list-decimal list-inside space-y-2.5 text-sm text-slate-700">

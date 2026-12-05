@@ -1012,6 +1012,11 @@ class DashboardController {
     });
 
     document.addEventListener('click', async (e) => {
+      if (e.target.closest('#btn-replay-tour-inline')) {
+        GuidedTourView.start(this.data?.user || AuthModel.getCurrentUser());
+        return;
+      }
+
       const navBtn = e.target.closest('[data-nav-tab]');
       if (navBtn) {
         this.switchTab(navBtn.dataset.navTab);
