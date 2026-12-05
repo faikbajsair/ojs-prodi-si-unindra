@@ -109,6 +109,15 @@ async function main() {
     path.join(ROOT, 'assets/img/garuda.png'),
     path.join(DIST, 'assets/img/garuda.png')
   );
+  const keynotesSrc = path.join(ROOT, 'assets/img/keynotes');
+  if (fs.existsSync(keynotesSrc)) {
+    for (const file of fs.readdirSync(keynotesSrc)) {
+      copyFileSafe(
+        path.join(keynotesSrc, file),
+        path.join(DIST, 'assets/img/keynotes', file)
+      );
+    }
+  }
 
   // 2. Minify CSS
   await minifyCss(
