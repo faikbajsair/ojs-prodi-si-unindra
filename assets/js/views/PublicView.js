@@ -562,7 +562,7 @@ export class PublicView {
         <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-slate-700 space-y-1">
           <div class="font-bold text-cms-secondary">Informasi Peserta Non-Pemakalah SEMNAS RISTEK 2027</div>
           <div>&bull; <strong>Mahasiswa:</strong> Gratis untuk 100 pendaftar pertama.</div>
-          <div>&bull; <strong>Umum / Dosen / Praktisi:</strong> Rp 50.000 (Transfer ke BCA <strong>7401220031</strong> a.n. Za imatun Niswati).</div>
+          <div>&bull; <strong>Umum / Dosen / Praktisi:</strong> Rp 50.000 (Transfer ke Bank Mandiri <strong>1290004012353</strong> a.n. Dwi Marlina &bull; Konfirmasi WA: 081381674008).</div>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap &amp; Gelar (untuk E-Sertifikat) *</label>
