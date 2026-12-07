@@ -40,7 +40,7 @@ export const APP_CONFIG = {
 
   // Nilai default White-Label CMS khas UNINDRA (terpakai sebelum sinkron dari sheet CMS_Config)
   DEFAULT_CMS: {
-    site_name: 'SemnasRistekSI',
+    site_name: 'Semnas Ristek SI',
     site_tagline: 'Open Journal Systems Terakreditasi - Program Studi Sistem Informasi UNINDRA',
     institution_name: 'Universitas Indraprasta PGRI (UNINDRA)',
     department_name: 'Program Studi Sistem Informasi - Fakultas Teknik dan Ilmu Komputer',
