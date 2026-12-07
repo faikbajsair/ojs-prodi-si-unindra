@@ -28,8 +28,8 @@ export class HelpCenterView {
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             ${[
-              ['Langkah 1: Unduh Template', 'Sesuaikan naskah penelitian Anda dengan format Template Jurnal resmi (.docx) dan hapus identitas penulis di isi naskah (untuk Double-Blind Review).'],
-              ['Langkah 2: Daftar / Login', 'Klik tombol Login / Daftar di pojok kanan atas. Mahasiswa dan Dosen dapat mendaftar mandiri sebagai Penulis (Author).'],
+              ['Langkah 1: Unduh Template (6 Halaman)', 'Full paper ditulis dalam Bahasa Indonesia, 6 halaman, format .doc/.docx sesuai Template Semnas Ristek 2027. Makalah yang tidak sesuai format akan dikembalikan & tidak direview.'],
+              ['Langkah 2: Daftar / Login Pemakalah', 'Klik tombol Daftar / Submit. Makalah dapat langsung disubmit bersamaan dengan registrasi pemakalah.'],
               ['Langkah 3: Submit via Wizard 3 Langkah', 'Di Dashboard Penulis, buka menu "Submit Naskah Baru": isi Metadata -> Upload file .docx/.pdf -> Konfirmasi & Kirim.'],
               ['Langkah 4: Pantau Review & Revisi', 'Jika status berubah menjadi "Revisi Diperlukan", baca catatan reviewer lalu unggah file revisi langsung dari kartu naskah Anda.'],
               ['Langkah 5: Unduh LoA Resmi & Terbit', 'Saat status "Accepted", tombol "Unduh LoA (PDF)" otomatis aktif! Artikel kemudian akan diterbitkan pada Volume/Nomor terbaru.']
