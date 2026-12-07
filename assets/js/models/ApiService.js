@@ -323,6 +323,17 @@ export class ApiService {
         };
       }
 
+      case 'registerParticipant': {
+        return {
+          success: true,
+          message: 'Pendaftaran Peserta Non-Pemakalah berhasil dicatat (Mode Demo)!',
+          participant: {
+            id: `PRT-DEMO-${Date.now()}`,
+            full_name: payload.full_name || 'Peserta'
+          }
+        };
+      }
+
       case 'register': {
         const username = String(payload.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
         const email = String(payload.email || '').trim().toLowerCase();

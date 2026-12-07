@@ -109,6 +109,10 @@ async function main() {
     path.join(ROOT, 'assets/img/garuda.png'),
     path.join(DIST, 'assets/img/garuda.png')
   );
+  copyFileSafe(
+    path.join(ROOT, 'assets/img/poster-semnas-2027.jpg'),
+    path.join(DIST, 'assets/img/poster-semnas-2027.jpg')
+  );
   const keynotesSrc = path.join(ROOT, 'assets/img/keynotes');
   if (fs.existsSync(keynotesSrc)) {
     for (const file of fs.readdirSync(keynotesSrc)) {

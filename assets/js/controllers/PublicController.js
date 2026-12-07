@@ -245,6 +245,48 @@ class PublicController {
         return;
       }
 
+      if (e.target.closest('[data-open-participant-reg]')) {
+        PublicView.openParticipantRegModal({
+          onSubmit: async (formData) => {
+            UiComponents.setLoading(true, 'Mengirim pendaftaran peserta...');
+            try {
+              let proofPayload = {};
+              if (formData.file) {
+                const b64 = await new Promise((resolve, reject) => {
+                  const reader = new FileReader();
+                  reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+                  reader.onerror = reject;
+                  reader.readAsDataURL(formData.file);
+                });
+                proofPayload = {
+                  file_name: formData.file.name,
+                  mime_type: formData.file.type || 'application/octet-stream',
+                  base64_data: b64
+                };
+              }
+              const res = await ApiService.post('registerParticipant', {
+                full_name: formData.full_name,
+                email: formData.email,
+                whatsapp: formData.whatsapp,
+                affiliation: formData.affiliation,
+                category: formData.category,
+                ...proofPayload
+              });
+              UiComponents.closeModal();
+              UiComponents.showToast(
+                res.message || `Pendaftaran berhasil! Kode Registrasi: ${res.participant?.id || 'TERDAFTAR'}`,
+                'success'
+              );
+            } catch (err) {
+              UiComponents.showToast(err.message || 'Gagal mengirim pendaftaran.', 'error');
+            } finally {
+              UiComponents.setLoading(false);
+            }
+          }
+        });
+        return;
+      }
+
       if (e.target.closest('[data-open-help]')) {
         HelpCenterView.open(this.state.config);
         return;

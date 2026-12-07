@@ -230,8 +230,10 @@ export class PublicView {
     const el = document.getElementById('editorial-team-grid');
     if (!el) return;
 
-    const order = { kaprodi: 1, sekprodi: 2, editor: 3, reviewer: 4 };
-    const sorted = [...team].sort((a, b) => (order[a.role] || 9) - (order[b.role] || 9));
+    const order = { kaprodi: 1, sekprodi: 2, editor: 3 };
+    const sorted = [...team]
+      .filter((m) => m.role !== 'reviewer')
+      .sort((a, b) => (order[a.role] || 9) - (order[b.role] || 9));
 
     if (!sorted.length) {
       el.innerHTML = `<div class="col-span-full text-sm text-slate-500 text-center">Belum ada daftar dewan redaksi.</div>`;
@@ -549,6 +551,75 @@ export class PublicView {
           e.preventDefault();
           const fd = new FormData(regForm);
           await onRegister(Object.fromEntries(fd.entries()));
+        });
+      }
+    });
+  }
+
+  static openParticipantRegModal({ onSubmit }) {
+    const bodyHtml = `
+      <form id="form-participant-reg" class="space-y-4">
+        <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-slate-700 space-y-1">
+          <div class="font-bold text-cms-secondary">Informasi Peserta Non-Pemakalah SEMNAS RISTEK 2027</div>
+          <div>&bull; <strong>Mahasiswa:</strong> Gratis untuk 100 pendaftar pertama.</div>
+          <div>&bull; <strong>Umum / Dosen / Praktisi:</strong> Rp 50.000 (Transfer ke BCA <strong>7401220031</strong> a.n. Za imatun Niswati).</div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap &amp; Gelar (untuk E-Sertifikat) *</label>
+          <input type="text" name="full_name" required placeholder="Contoh: Ahmad Fauzi, S.Kom" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Email Aktif *</label>
+            <input type="email" name="email" required placeholder="nama@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">No. WhatsApp *</label>
+            <input type="tel" name="whatsapp" required placeholder="0812xxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Asal Institusi / Universitas *</label>
+            <input type="text" name="affiliation" required value="Universitas Indraprasta PGRI (UNINDRA)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Peserta *</label>
+            <select name="category" id="participant-category-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="mahasiswa">Mahasiswa (Gratis 100 Pendaftar Pertama)</option>
+              <option value="umum">Umum / Dosen / Praktisi (Rp 50.000)</option>
+            </select>
+          </div>
+        </div>
+        <div id="participant-proof-wrap">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Bukti Transfer / Kartu Mahasiswa (JPG/PNG/PDF, Opsional untuk Mahasiswa)</label>
+          <input type="file" name="proof_file" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:font-bold file:bg-slate-100 file:text-cms-secondary hover:file:bg-slate-200" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold btn-accent-cms shadow">
+          Kirim Pendaftaran Peserta
+        </button>
+      </form>
+    `;
+
+    UiComponents.openModal({
+      title: 'Registrasi Peserta Non-Pemakalah 2027',
+      bodyHtml,
+      size: 'max-w-lg',
+      onMount: (root) => {
+        const form = root.querySelector('#form-participant-reg');
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(form);
+          const fileInput = form.querySelector('input[name="proof_file"]');
+          const file = fileInput?.files?.[0] || null;
+          await onSubmit({
+            full_name: String(fd.get('full_name') || '').trim(),
+            email: String(fd.get('email') || '').trim(),
+            whatsapp: String(fd.get('whatsapp') || '').trim(),
+            affiliation: String(fd.get('affiliation') || '').trim(),
+            category: String(fd.get('category') || 'mahasiswa'),
+            file
+          });
         });
       }
     });

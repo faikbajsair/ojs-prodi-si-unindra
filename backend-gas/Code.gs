@@ -26,7 +26,8 @@ const SHEETS = {
   ISSUES: 'Issues',
   SUBMISSIONS: 'Submissions',
   REVIEWS: 'Reviews',
-  LOGS: 'Logs'
+  LOGS: 'Logs',
+  PARTICIPANTS: 'Participants'
 };
 
 const SCHEMA = {
@@ -80,7 +81,18 @@ const SCHEMA = {
     'status',
     'reviewed_at'
   ],
-  Logs: ['id', 'user_id', 'action', 'details', 'timestamp']
+  Logs: ['id', 'user_id', 'action', 'details', 'timestamp'],
+  Participants: [
+    'id',
+    'full_name',
+    'email',
+    'whatsapp',
+    'affiliation',
+    'category',
+    'payment_proof_url',
+    'status',
+    'created_at'
+  ]
 };
 
 const DEFAULT_CMS_CONFIG = {
@@ -443,6 +455,9 @@ function doPost(e) {
 
       case 'register':
         return jsonResponse_(handleRegister_(payload));
+
+      case 'registerParticipant':
+        return jsonResponse_(handleRegisterParticipant_(payload));
 
       case 'verifySession':
         return jsonResponse_(handleVerifySession_(token));
@@ -928,6 +943,50 @@ function handleVerifySession_(token) {
 // 4. PUBLIC PORTAL ENDPOINTS
 // ============================================================================
 
+function handleRegisterParticipant_(payload) {
+  const fullName = String(payload.full_name || '').trim();
+  const email = String(payload.email || '').trim().toLowerCase();
+  const whatsapp = String(payload.whatsapp || '').trim();
+  const affiliation = String(payload.affiliation || '').trim();
+  const category = String(payload.category || 'mahasiswa').trim();
+
+  if (!fullName || !email || !whatsapp) {
+    throw new Error('Nama lengkap, email, dan nomor WhatsApp wajib diisi.');
+  }
+
+  let proofUrl = '';
+  if (payload.base64_data && payload.file_name) {
+    const folder = getOrCreateDriveStorageFolder_('cms_assets');
+    const bytes = Utilities.base64Decode(payload.base64_data);
+    const blob = Utilities.newBlob(bytes, payload.mime_type || 'application/octet-stream', 'PRT_' + Date.now() + '_' + payload.file_name);
+    const file = folder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    proofUrl = 'https://drive.google.com/file/d/' + file.getId() + '/view?usp=sharing';
+  }
+
+  const sheet = getSheet_(SHEETS.PARTICIPANTS);
+  const participant = {
+    id: generateId_('PRT'),
+    full_name: fullName,
+    email: email,
+    whatsapp: whatsapp,
+    affiliation: affiliation,
+    category: category,
+    payment_proof_url: proofUrl,
+    status: category === 'mahasiswa' ? 'registered_free' : (proofUrl ? 'pending_verification' : 'pending_payment'),
+    created_at: new Date().toISOString()
+  };
+
+  appendObjectRow_(sheet, SCHEMA.Participants, participant);
+  appendLog_('SYSTEM', 'REGISTER_PARTICIPANT', 'Peserta Non-Pemakalah baru: ' + fullName + ' (' + category + ').');
+
+  return {
+    success: true,
+    message: 'Pendaftaran berhasil! Kode Registrasi Anda: ' + participant.id,
+    participant: participant
+  };
+}
+
 function handleGetPublicData_() {
   const config = getCmsConfigMap_();
   const users = sheetToObjects_(getSheet_(SHEETS.USERS));
@@ -979,7 +1038,7 @@ function handleGetPublicData_() {
 
   const editorialTeam = users
     .filter(function (u) {
-      return u.status === 'active' && ['kaprodi', 'sekprodi', 'editor', 'reviewer'].indexOf(u.role) !== -1;
+      return u.status === 'active' && ['kaprodi', 'sekprodi', 'editor'].indexOf(u.role) !== -1;
     })
     .map(sanitizeUser_);
 
