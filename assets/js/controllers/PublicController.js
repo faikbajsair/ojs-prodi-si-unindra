@@ -194,6 +194,7 @@ class PublicController {
         e.preventDefault();
         this.state.searchQuery = searchInput.value.trim();
         this.state.currentPage = 1;
+        this.switchSectionTab('artikel');
         this.renderFilteredArticles();
         document.getElementById('articles-section')?.scrollIntoView({ behavior: 'smooth' });
       });
@@ -222,6 +223,15 @@ class PublicController {
 
     // Delegasi event global untuk tombol dinamis
     document.addEventListener('click', (e) => {
+      const sectionTabTrigger = e.target.closest('[data-section-tab]');
+      if (sectionTabTrigger) {
+        e.preventDefault();
+        const tab = sectionTabTrigger.dataset.sectionTab || 'all';
+        this.switchSectionTab(tab);
+        document.getElementById('mobile-nav-drawer')?.classList.add('hidden');
+        return;
+      }
+
       const authTrigger = e.target.closest('[data-open-auth]');
       if (authTrigger) {
         this.openAuth(authTrigger.dataset.openAuth);
@@ -303,6 +313,7 @@ class PublicController {
       if (issueBtn) {
         this.state.selectedIssueId = issueBtn.dataset.filterIssue;
         this.state.currentPage = 1;
+        this.switchSectionTab('artikel');
         this.renderFilteredArticles();
         document.getElementById('articles-section')?.scrollIntoView({ behavior: 'smooth' });
         return;
@@ -318,6 +329,54 @@ class PublicController {
         }
       }
     });
+  }
+
+  switchSectionTab(tab = 'all') {
+    const map = {
+      tema: { title: 'Tema 2027, Poster & Proposal Kegiatan', ids: ['semnas-2027'] },
+      keynote: { title: 'Keynote Speaker 2027 & History List', ids: ['keynote-section'] },
+      timeline: { title: 'Timeline, Biaya, Jadwal & Workflow Registrasi', ids: ['timeline-section', 'workflow-section'] },
+      artikel: { title: 'Current Issue, Artikel Terpublikasi & Arsip Edisi', ids: ['current-issue', 'articles-section', 'archives-section'] },
+      scope: { title: 'Focus & Scope + Panduan Penulis', ids: ['focus-scope'] },
+      redaksi: { title: 'Dewan Redaksi (Editorial Team)', ids: ['editorial-section'] }
+    };
+
+    const allIds = [
+      'semnas-2027',
+      'keynote-section',
+      'timeline-section',
+      'workflow-section',
+      'current-issue',
+      'articles-section',
+      'archives-section',
+      'focus-scope',
+      'editorial-section'
+    ];
+
+    const heroEl = document.getElementById('hero-section');
+    const tabBarEl = document.getElementById('section-tab-bar');
+    const tabTitleEl = document.getElementById('section-tab-title');
+
+    if (tab === 'all' || !map[tab]) {
+      heroEl?.classList.remove('hidden');
+      tabBarEl?.classList.add('hidden');
+      allIds.forEach((id) => document.getElementById(id)?.classList.remove('hidden'));
+    } else {
+      heroEl?.classList.add('hidden');
+      tabBarEl?.classList.remove('hidden');
+      if (tabTitleEl) tabTitleEl.textContent = map[tab].title;
+      allIds.forEach((id) => {
+        document.getElementById(id)?.classList.toggle('hidden', !map[tab].ids.includes(id));
+      });
+    }
+
+    document.querySelectorAll('nav [data-section-tab]').forEach((link) => {
+      const isActive = link.dataset.sectionTab === tab;
+      link.classList.toggle('text-cms-accent', isActive);
+      link.classList.toggle('font-bold', isActive);
+    });
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   startCountdown() {
