@@ -111,9 +111,9 @@ const DEFAULT_CMS_CONFIG = {
   editorial_address: 'Kampus A: Jl. Nangka 58C Tanjung Barat, Jakarta Selatan 12530 | Kampus B: Jl. Raya Tengah No. 80, Pasar Rebo, Jakarta Timur 13760',
   template_doc_url: 'https://docs.google.com/document/d/17H7Po-svuBYtaueyGS8K8fL84wSbBSk2/edit?usp=sharing&ouid=113414010477854974922&rtpof=true&sd=true',
   focus_scope: 'Sistem Informasi Manajemen, Rekayasa Perangkat Lunak, Data Science & Business Intelligence, Audit & Tata Kelola TI (COBIT/ITIL), E-Government, Enterprise Architecture, UI/UX, serta Kecerdasan Buatan Terapan.',
-  loa_signatory_name: "Bu Za'imatun",
+  loa_signatory_name: "Dr. Za'imatun Niswati, S.Pt., M.Pd., M.Kom.",
   loa_signatory_title: 'Ketua Program Studi Sistem Informasi / Editor-in-Chief',
-  loa_managing_name: 'Bu Dwi Marlina',
+  loa_managing_name: 'Dr. Dwi Marlina, M.Kom.',
   loa_managing_title: 'Sekretaris Program Studi / Managing Editor'
 };
 
@@ -121,7 +121,7 @@ const ADMIN_ROLES = ['superadmin', 'kaprodi', 'sekprodi'];
 const EDITORIAL_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'editor'];
 
 const DRIVE_ROOT_FOLDER_NAME = 'OJS_SI_UNINDRA_STORAGE';
-const DRIVE_ROOT_FOLDER_ID = '16wFfxANWP6FeYNk-sP6b5GLTQJUzwDyg';
+const DRIVE_ROOT_FOLDER_ID = '1caXwS_g_Lw1t9s_qdszn8jk_MGcbspAK';
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 jam
 const AUTH_DOMAIN_PEPPER = 'SEMNASRISTEKSI::UNINDRA::AUTH::V2';
 const PASSWORD_STRETCH_ROUNDS = 2000;
@@ -201,11 +201,11 @@ function seedInitialUsers() {
       id: 'USR-KAPRODI-001',
       username: 'kaprodi.si',
       password_hash: hashPassword_(defaultDerivedPwd),
-      full_name: "Bu Za'imatun",
+      full_name: "Dr. Za'imatun Niswati, S.Pt., M.Pd., M.Kom.",
       email: 'kaprodi.si@unindra.ac.id',
       affiliation: 'Program Studi Sistem Informasi - UNINDRA',
       role: 'kaprodi',
-      nidn_or_orcid: '0310018001',
+      nidn_or_orcid: '0317047203',
       status: 'active',
       created_at: now
     },
@@ -213,11 +213,11 @@ function seedInitialUsers() {
       id: 'USR-SEKPRODI-002',
       username: 'sekprodi.si',
       password_hash: hashPassword_(defaultDerivedPwd),
-      full_name: 'Bu Dwi Marlina',
+      full_name: 'Dr. Dwi Marlina, M.Kom.',
       email: 'sekprodi.si@unindra.ac.id',
       affiliation: 'Program Studi Sistem Informasi - UNINDRA',
       role: 'sekprodi',
-      nidn_or_orcid: '0315028502',
+      nidn_or_orcid: '0305107703',
       status: 'active',
       created_at: now
     }
@@ -381,6 +381,20 @@ function seedLegacyIssuesAndReviewers() {
         role: 'reviewer', nidn_or_orcid: '', status: 'active', created_at: now
       });
       addedRev++;
+    }
+  });
+
+  // 3b. Perbarui nama lengkap & NIDN Dewan Redaksi (Kaprodi & Sekprodi)
+  [
+    { id: 'USR-KAPRODI-001', full_name: "Dr. Za'imatun Niswati, S.Pt., M.Pd., M.Kom.", nidn_or_orcid: '0317047203' },
+    { id: 'USR-SEKPRODI-002', full_name: 'Dr. Dwi Marlina, M.Kom.', nidn_or_orcid: '0305107703' }
+  ].forEach(function (upd) {
+    const foundUser = findRowByField_(userSheet, 'id', upd.id);
+    if (foundUser) {
+      updateObjectRow_(userSheet, SCHEMA.Users, foundUser.rowIndex, Object.assign({}, foundUser.obj, {
+        full_name: upd.full_name,
+        nidn_or_orcid: upd.nidn_or_orcid
+      }));
     }
   });
 

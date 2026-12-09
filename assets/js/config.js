@@ -55,9 +55,9 @@ export const APP_CONFIG = {
     editorial_address: 'Kampus A: Jl. Nangka 58C Tanjung Barat, Jakarta Selatan 12530 | Kampus B: Jl. Raya Tengah No. 80, Pasar Rebo, Jakarta Timur 13760',
     template_doc_url: 'https://docs.google.com/document/d/17H7Po-svuBYtaueyGS8K8fL84wSbBSk2/edit?usp=sharing&ouid=113414010477854974922&rtpof=true&sd=true',
     focus_scope: 'Sistem Informasi Manajemen, Rekayasa Perangkat Lunak, Data Science & Business Intelligence, Audit & Tata Kelola TI (COBIT/ITIL), E-Government, Enterprise Architecture, UI/UX, serta Kecerdasan Buatan Terapan.',
-    loa_signatory_name: "Bu Za'imatun",
+    loa_signatory_name: "Dr. Za'imatun Niswati, S.Pt., M.Pd., M.Kom.",
     loa_signatory_title: 'Ketua Program Studi Sistem Informasi / Editor-in-Chief',
-    loa_managing_name: 'Bu Dwi Marlina',
+    loa_managing_name: 'Dr. Dwi Marlina, M.Kom.',
     loa_managing_title: 'Sekretaris Program Studi / Managing Editor'
   }
 };
