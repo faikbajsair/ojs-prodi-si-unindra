@@ -334,11 +334,12 @@ function seedLegacyIssuesAndReviewers() {
     }
   });
 
-  // 2. Seed 10 Arsip Edisi Prosiding (2017-2026)
+  // 2. Seed Arsip Edisi Prosiding (2017-2027)
   const issueSheet = getSheet_(SHEETS.ISSUES);
   const existingIssues = {};
   sheetToObjects_(issueSheet).forEach(function (i) { existingIssues[i.id] = true; });
   const legacyIssues = [
+    { id: 'ISS-2027', volume: '11', number: '1', year: '2027', title: 'Prosiding SEMNAS RISTEK 2027', published_at: '2027-07-24T08:00:00.000Z' },
     { id: 'ISS-2026', volume: '10', number: '1', year: '2026', title: 'Prosiding SEMNAS RISTEK 2026', published_at: '2026-02-27T08:00:00.000Z' },
     { id: 'ISS-2025', volume: '9', number: '1', year: '2025', title: 'Prosiding SEMNAS RISTEK 2025', published_at: '2025-06-24T08:00:00.000Z' },
     { id: 'ISS-2024', volume: '8', number: '1', year: '2024', title: 'Prosiding SEMNAS RISTEK 2024', published_at: '2024-07-01T08:00:00.000Z' },
