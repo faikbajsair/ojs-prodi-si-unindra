@@ -1161,8 +1161,8 @@ class DashboardController {
         <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-slate-700 space-y-1">
           <div class="font-bold text-cms-secondary">${UiComponents.escapeHtml(sub.title)}</div>
           <div>Transfer APC (Gel. 1 Rp 175.000 / Gel. 2 Rp 250.000) ke:</div>
-          <div>&bull; <strong>BCA 7401220031</strong> a.n. Zaimatun Niswati</div>
-          <div>&bull; <strong>Mandiri 1290004012353</strong> a.n. Dwi Marlina</div>
+          <div>&bull; <strong>Bank Mandiri 1290004012353</strong> a.n. Dwi Marlina</div>
+          <div>&bull; Konfirmasi WA: <strong>081381674008</strong></div>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">File Bukti Transfer (JPG, PNG, PDF) *</label>
