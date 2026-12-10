@@ -11,7 +11,7 @@
 
 export const APP_CONFIG = {
   // URL Web App Google Apps Script (Production Backend):
-  GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbwbs2irD90HBgPzfuM4-1LXxVEiU8wWLcEnz3TWw6sbuaf4NGpU227uUdTRdw1Svug/exec',
+  GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxuaVCJYhvtdvM79vVPB3P1hfUflr9IqPkYydOZAjMVC4wdAFRxwAH7j-mQrYZ9udtJ/exec',
 
   // Kunci penyimpanan sesi & cache lokal (seluruh payload dienkripsi AES-256-GCM)
   STORAGE_KEYS: {
