@@ -2300,6 +2300,26 @@ function sendTelegramSafe_(htmlMessage) {
   }
 }
 
+/**
+ * Jalankan fungsi ini dari Apps Script Editor untuk memicu izin MailApp & UrlFetchApp
+ * sekaligus menguji pengiriman email ke pengelola & notifikasi Telegram.
+ */
+function testEmailDanTelegram() {
+  const managers = getManagerNotificationEmails_();
+  MailApp.sendEmail({
+    to: SYSTEM_SENDER_EMAIL,
+    subject: '[TEST] Koneksi Email OJS SEMNAS RISTEK 2027 Aktif',
+    htmlBody: wrapEmailTemplate_(
+      'Uji Coba Notifikasi Email Berhasil',
+      '<p>Email notifikasi OJS <strong>SEMNAS RISTEK 2027</strong> aktif.</p><p>Daftar penerima pengelola saat ini: <strong>' + escapeHtmlServer_(managers.join(', ')) + '</strong></p>'
+    ),
+    name: 'OJS Semnas Ristek SI UNINDRA',
+    replyTo: SYSTEM_SENDER_EMAIL
+  });
+  sendTelegramSafe_('🔔 <b>TES NOTIFIKASI OJS SEMNAS RISTEK 2027</b>\nKoneksi Google Apps Script &amp; Bot Telegram sudah aktif!');
+  Logger.log('Tes email terkirim ke ' + SYSTEM_SENDER_EMAIL + '. Pengelola: ' + managers.join(', '));
+}
+
 function generateId_(prefix) {
   const ts = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss');
   const rand = Math.floor(1000 + Math.random() * 9000);

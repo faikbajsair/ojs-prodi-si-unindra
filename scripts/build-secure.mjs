@@ -74,16 +74,18 @@ async function minifyCss(srcCss, destCss) {
   fs.writeFileSync(destCss, result.outputFiles[0].text, 'utf8');
 }
 
+const BUILD_VERSION = Date.now();
+
 function buildHtml(srcHtml, destHtml, bundleJsPath) {
   let html = fs.readFileSync(srcHtml, 'utf8');
   // Hapus komentar HTML agar tidak ada petunjuk internal yang bocor
   html = html.replace(/<!--[\s\S]*?-->/g, '');
-  // Arahkan CSS ke versi minified
-  html = html.replace(/assets\/css\/style\.css(\?v=\d+)?/g, 'assets/css/style.min.css?v=5');
-  // Ganti modul controller mentah menjadi bundle terobfuskasi
+  // Arahkan CSS ke versi minified dengan cache-buster dinamis
+  html = html.replace(/assets\/css\/style\.css(\?v=\d+)?/g, `assets/css/style.min.css?v=${BUILD_VERSION}`);
+  // Ganti modul controller mentah menjadi bundle terobfuskasi dengan cache-buster dinamis
   html = html.replace(
     /<script\s+type="module"\s+src="assets\/js\/controllers\/[^"]+"><\/script>/g,
-    `<script src="${bundleJsPath}?v=5" defer></script>`
+    `<script src="${bundleJsPath}?v=${BUILD_VERSION}" defer></script>`
   );
   fs.writeFileSync(destHtml, html, 'utf8');
 }
