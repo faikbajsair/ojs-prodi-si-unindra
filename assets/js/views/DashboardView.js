@@ -856,6 +856,20 @@ export class DashboardView {
               <label class="block text-xs font-bold text-slate-700 mb-1">Teks Footer</label>
               <input type="text" name="footer_text" value="${UiComponents.escapeHtml(cfg.footer_text || '')}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
+            <div class="pt-3 border-t border-slate-200 space-y-3">
+              <div class="text-xs font-extrabold text-cms-secondary uppercase tracking-wider">Notifikasi Bot Telegram (Opsional)</div>
+              <p class="text-[11px] text-slate-500">Isi Token dari <strong>@BotFather</strong> dan Chat ID dari <strong>@userinfobot</strong> agar setiap naskah baru, revisi, peserta baru, &amp; bukti bayar langsung masuk ke Telegram Anda.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Telegram Bot Token</label>
+                  <input type="password" name="telegram_bot_token" value="${UiComponents.escapeHtml(cfg.telegram_bot_token || '')}" placeholder="123456789:AAH..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Telegram Chat ID</label>
+                  <input type="text" name="telegram_chat_id" value="${UiComponents.escapeHtml(cfg.telegram_chat_id || '')}" placeholder="Contoh: 123456789 atau -100..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="flex justify-end pt-2">

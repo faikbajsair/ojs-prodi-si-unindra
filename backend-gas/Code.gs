@@ -134,6 +134,8 @@ const AUTH_DOMAIN_PEPPER = 'SEMNASRISTEKSI::UNINDRA::AUTH::V2';
 const PASSWORD_STRETCH_ROUNDS = 2000;
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOGIN_LOCKOUT_SECONDS = 600; // 10 menit
+const SYSTEM_SENDER_EMAIL = 'ojs.prodisi@gmail.com';
+const APP_PUBLIC_URL = 'https://semnasristek.unindra.ac.id';
 
 // ============================================================================
 // 1. AUTO-SETUP DATABASE & SEED DATA
@@ -957,6 +959,18 @@ function handleRegister_(payload) {
   appendObjectRow_(sheet, SCHEMA.Users, newUser);
   appendLog_(newUser.id, 'REGISTER', 'Registrasi mandiri akun baru (' + safeRole + '): ' + username);
 
+  sendHtmlEmailSafe_(
+    email,
+    'Selamat Datang di OJS SEMNAS RISTEK 2027',
+    '<p>Halo <strong>' + escapeHtmlServer_(fullName) + '</strong>,</p>' +
+    '<p>Akun Anda pada sistem OJS <strong>SEMNAS RISTEK 2027 Prodi Sistem Informasi UNINDRA</strong> berhasil dibuat.</p>' +
+    '<ul><li>Username: <strong>' + escapeHtmlServer_(username) + '</strong></li><li>Peran: <strong>' + escapeHtmlServer_(safeRole.toUpperCase()) + '</strong></li></ul>' +
+    '<p><a href="' + APP_PUBLIC_URL + '/dashboard.html">Buka Dashboard OJS</a></p>'
+  );
+  sendTelegramSafe_(
+    '👤 <b>AKUN BARU TERDAFTAR</b>\nNama: ' + escapeTelegram_(fullName) + '\nUsername: <code>' + escapeTelegram_(username) + '</code>\nPeran: <b>' + escapeTelegram_(safeRole.toUpperCase()) + '</b>'
+  );
+
   const token = createToken_(newUser);
   return {
     success: true,
@@ -1056,6 +1070,28 @@ function handleRegisterParticipant_(payload) {
     : 'Non-Free (Rp 50.000)';
   appendLog_('SYSTEM', 'REGISTER_PARTICIPANT', 'Peserta Non-Pemakalah baru: ' + fullName + ' (' + category + ' - ' + freeLabel + ').');
 
+  sendHtmlEmailSafe_(
+    email,
+    'Konfirmasi Pendaftaran Peserta (' + participant.id + ')',
+    '<p>Halo <strong>' + escapeHtmlServer_(fullName) + '</strong>,</p>' +
+    '<p>Pendaftaran Anda sebagai <strong>Peserta Non-Pemakalah SEMNAS RISTEK 2027</strong> telah tercatat.</p>' +
+    '<ul><li>Kode Registrasi: <strong>' + escapeHtmlServer_(participant.id) + '</strong></li>' +
+    '<li>Kategori: <strong>' + escapeHtmlServer_(category.toUpperCase()) + '</strong></li>' +
+    '<li>Status Kuota &amp; Pembayaran: <strong>' + escapeHtmlServer_(freeLabel) + '</strong></li></ul>' +
+    (participant.is_free_quota ? '<p>Selamat! Anda termasuk dalam kuota <strong>50 Mahasiswa Pertama GRATIS</strong>.</p>' : '<p>Silakan transfer Rp 50.000 ke <strong>Bank Mandiri 1290004012353</strong> a.n. <strong>Dwi Marlina</strong> &amp; konfirmasi WA <strong>081381674008</strong>.</p>')
+  );
+  sendHtmlEmailSafe_(
+    getManagerNotificationEmails_(),
+    'Peserta Non-Pemakalah Baru: ' + fullName,
+    '<p>Peserta Non-Pemakalah baru mendaftar:</p>' +
+    '<ul><li>Kode: <strong>' + escapeHtmlServer_(participant.id) + '</strong></li><li>Nama: <strong>' + escapeHtmlServer_(fullName) + '</strong></li><li>Status: <strong>' + escapeHtmlServer_(freeLabel) + '</strong></li>' +
+    (proofUrl ? '<li>Bukti Transfer: <a href="' + proofUrl + '">Lihat di Drive</a></li>' : '') + '</ul>' +
+    '<p><a href="' + APP_PUBLIC_URL + '/dashboard.html#admin-payments">Cek di Dashboard Pembayaran</a></p>'
+  );
+  sendTelegramSafe_(
+    '🎟️ <b>PESERTA NON-PEMAKALAH BARU</b>\nKode: <code>' + escapeTelegram_(participant.id) + '</code>\nNama: ' + escapeTelegram_(fullName) + '\nStatus: <b>' + escapeTelegram_(freeLabel) + '</b>'
+  );
+
   const msg = participant.is_free_quota
     ? ('Pendaftaran berhasil! Anda masuk kuota GRATIS 50 Mahasiswa pertama (Slot #' + participant.quota_slot + '/' + FREE_PARTICIPANT_QUOTA + '). Kode: ' + participant.id)
     : ('Pendaftaran berhasil! Kuota Free 50 tidak berlaku untuk pendaftaran ini (' + (category === 'mahasiswa' ? 'kuota 50 sudah penuh' : 'kategori Umum') + '). Biaya Rp 50.000. Kode: ' + participant.id);
@@ -1129,7 +1165,7 @@ function handleGetPublicData_() {
   return {
     success: true,
     data: {
-      config: config,
+      config: sanitizePublicConfig_(config),
       issues: issues,
       articles: publishedArticles,
       editorialTeam: editorialTeam,
@@ -1295,7 +1331,7 @@ function handleGetDashboardData_(token) {
     success: true,
     data: {
       user: sanitizeUser_(currentUser),
-      config: config,
+      config: isAdmin ? config : sanitizePublicConfig_(config),
       stats: stats,
       issues: allIssues,
       submissions: submissions,
@@ -1348,6 +1384,28 @@ function handleCreateSubmission_(token, payload) {
   appendObjectRow_(getSheet_(SHEETS.SUBMISSIONS), SCHEMA.Submissions, submission);
   appendLog_(user.id, 'CREATE_SUBMISSION', 'Naskah baru disubmit: ' + submission.id + ' - ' + title);
 
+  sendHtmlEmailSafe_(
+    user.email,
+    'Tanda Terima Naskah (' + submission.id + ')',
+    '<p>Halo <strong>' + escapeHtmlServer_(user.full_name) + '</strong>,</p>' +
+    '<p>Naskah Anda telah berhasil kami terima untuk proses seleksi <strong>SEMNAS RISTEK 2027</strong>.</p>' +
+    '<ul><li>ID Naskah: <strong>' + escapeHtmlServer_(submission.id) + '</strong></li><li>Judul: <strong>' + escapeHtmlServer_(title) + '</strong></li><li>Status: <strong>Submitted</strong></li></ul>' +
+    '<p>Pantau progres review dan unggah bukti pembayaran melalui <a href="' + APP_PUBLIC_URL + '/dashboard.html#author-submissions">Dashboard Penulis</a>.</p>'
+  );
+  sendHtmlEmailSafe_(
+    getManagerNotificationEmails_(),
+    'Naskah Baru Masuk: ' + submission.id + ' - ' + title,
+    '<p>Ada pemakalah baru yang mengunggah makalah di OJS SEMNAS RISTEK 2027:</p>' +
+    '<ul><li>ID: <strong>' + escapeHtmlServer_(submission.id) + '</strong></li>' +
+    '<li>Judul: <strong>' + escapeHtmlServer_(title) + '</strong></li>' +
+    '<li>Penulis: <strong>' + escapeHtmlServer_(user.full_name) + '</strong> (' + escapeHtmlServer_(user.email) + ')</li>' +
+    (fileUrl ? '<li>File Naskah: <a href="' + fileUrl + '">Buka di Google Drive</a></li>' : '') + '</ul>' +
+    '<p>Silakan lakukan <em>Desk Eval</em> &amp; penugasan Reviewer di <a href="' + APP_PUBLIC_URL + '/dashboard.html#editorial-submissions">Dashboard Editorial</a>.</p>'
+  );
+  sendTelegramSafe_(
+    '📄 <b>NASKAH BARU MASUK (SUBMIT)</b>\nID: <code>' + escapeTelegram_(submission.id) + '</code>\nJudul: <b>' + escapeTelegram_(title) + '</b>\nPenulis: ' + escapeTelegram_(user.full_name) + ' (' + escapeTelegram_(user.affiliation || '-') + ')\n🔗 ' + APP_PUBLIC_URL + '/dashboard.html#editorial-submissions'
+  );
+
   return { success: true, data: submission, message: 'Naskah berhasil dikirim ke redaksi!' };
 }
 
@@ -1374,6 +1432,18 @@ function handleSubmitRevision_(token, payload) {
 
   updateObjectRow_(sheet, SCHEMA.Submissions, found.rowIndex, Object.assign({}, found.obj, updates));
   appendLog_(user.id, 'SUBMIT_REVISION', 'Penulis mengunggah revisi naskah: ' + subId);
+
+  sendHtmlEmailSafe_(
+    getManagerNotificationEmails_(),
+    'Revisi Naskah Diunggah: ' + subId,
+    '<p>Penulis <strong>' + escapeHtmlServer_(user.full_name) + '</strong> telah mengunggah naskah revisi:</p>' +
+    '<ul><li>ID: <strong>' + escapeHtmlServer_(subId) + '</strong></li><li>Judul: <strong>' + escapeHtmlServer_(updates.title) + '</strong></li></ul>' +
+    '<p><a href="' + APP_PUBLIC_URL + '/dashboard.html#editorial-submissions">Periksa di Dashboard Editorial</a></p>'
+  );
+  sendTelegramSafe_(
+    '🔄 <b>REVISI NASKAH DIUNGGAH</b>\nID: <code>' + escapeTelegram_(subId) + '</code>\nJudul: ' + escapeTelegram_(updates.title) + '\nOleh: ' + escapeTelegram_(user.full_name)
+  );
+
   return { success: true, message: 'Naskah revisi berhasil diunggah dan dikirim ulang ke Editor.' };
 }
 
@@ -1405,6 +1475,24 @@ function handleUpdateSubmission_(token, payload) {
 
   updateObjectRow_(sheet, SCHEMA.Submissions, found.rowIndex, updated);
   appendLog_(user.id, 'UPDATE_SUBMISSION', 'Update naskah ' + subId + ' -> status: ' + updated.status);
+
+  if (found.obj.status !== updated.status && ['revision_required', 'accepted', 'published', 'rejected'].indexOf(updated.status) !== -1) {
+    const authorUser = findUserById_(updated.author_id);
+    if (authorUser && authorUser.email) {
+      let decisionNote = '<p>Status naskah <strong>' + escapeHtmlServer_(updated.title) + '</strong> (' + escapeHtmlServer_(subId) + ') diperbarui menjadi <strong>' + escapeHtmlServer_(updated.status.toUpperCase()) + '</strong>.</p>';
+      if (updated.status === 'accepted') {
+        decisionNote += '<p>Selamat! Naskah Anda <strong>DITERIMA (Accepted)</strong>. Silakan mengunduh LoA PDF dan mengunggah bukti pembayaran APC (<strong>Bank Mandiri 1290004012353 a.n. Dwi Marlina</strong>) melalui <a href="' + APP_PUBLIC_URL + '/dashboard.html#author-submissions">Dashboard Penulis</a>.</p>';
+      } else if (updated.status === 'revision_required') {
+        decisionNote += '<p>Silakan buka <a href="' + APP_PUBLIC_URL + '/dashboard.html#author-submissions">Dashboard Penulis</a> untuk membaca catatan Reviewer dan mengunggah naskah revisi.</p>';
+      } else if (updated.status === 'published') {
+        decisionNote += '<p>Artikel Anda telah resmi terbit di portal <strong>SEMNAS RISTEK 2027</strong> (DOI: ' + escapeHtmlServer_(updated.doi || '-') + '). <a href="' + APP_PUBLIC_URL + '">Lihat di Portal</a></p>';
+      }
+      sendHtmlEmailSafe_(authorUser.email, 'Pembaruan Status Naskah (' + subId + '): ' + updated.status.toUpperCase(), decisionNote);
+    }
+    sendTelegramSafe_(
+      '📌 <b>STATUS NASKAH DIPERBARUI</b>\nID: <code>' + escapeTelegram_(subId) + '</code>\nStatus: <b>' + escapeTelegram_(updated.status.toUpperCase()) + '</b>\nJudul: ' + escapeTelegram_(updated.title)
+    );
+  }
 
   return { success: true, data: updated, message: 'Data naskah berhasil diperbarui.' };
 }
@@ -1458,6 +1546,23 @@ function handleUploadPaymentProof_(token, payload) {
 
   updateObjectRow_(sheet, SCHEMA.Submissions, found.rowIndex, updated);
   appendLog_(user.id, 'UPLOAD_PAYMENT_PROOF', 'Mengunggah bukti bayar APC untuk naskah ' + subId);
+
+  sendHtmlEmailSafe_(
+    user.email,
+    'Bukti Pembayaran APC Diterima (' + subId + ')',
+    '<p>Halo <strong>' + escapeHtmlServer_(user.full_name) + '</strong>,</p><p>Bukti pembayaran APC untuk naskah <strong>' + escapeHtmlServer_(updated.title) + '</strong> telah diterima dan sedang menunggu verifikasi panitia.</p>'
+  );
+  sendHtmlEmailSafe_(
+    getManagerNotificationEmails_(),
+    'Bukti Pembayaran APC Baru: ' + subId,
+    '<p>Pemakalah <strong>' + escapeHtmlServer_(user.full_name) + '</strong> mengunggah bukti transfer APC:</p>' +
+    '<ul><li>ID Naskah: <strong>' + escapeHtmlServer_(subId) + '</strong></li><li>Judul: <strong>' + escapeHtmlServer_(updated.title) + '</strong></li><li>Bukti Transfer: <a href="' + proofUrl + '">Lihat di Google Drive</a></li></ul>' +
+    '<p><a href="' + APP_PUBLIC_URL + '/dashboard.html#admin-payments">Verifikasi di Dashboard Pembayaran</a></p>'
+  );
+  sendTelegramSafe_(
+    '💳 <b>BUKTI BAYAR APC DIUNGGAH</b>\nID: <code>' + escapeTelegram_(subId) + '</code>\nPenulis: ' + escapeTelegram_(user.full_name) + '\n🔗 ' + proofUrl
+  );
+
   return {
     success: true,
     data: updated,
@@ -1489,6 +1594,18 @@ function handleUpdateSubmissionPayment_(token, payload) {
 
   updateObjectRow_(sheet, SCHEMA.Submissions, found.rowIndex, updated);
   appendLog_(user.id, 'UPDATE_SUBMISSION_PAYMENT', 'Verifikasi pembayaran naskah ' + subId + ' -> ' + paymentStatus);
+
+  if (paymentStatus === 'lunas') {
+    const authorUser = findUserById_(updated.author_id);
+    if (authorUser && authorUser.email) {
+      sendHtmlEmailSafe_(
+        authorUser.email,
+        'Pembayaran APC Terverifikasi LUNAS (' + subId + ')',
+        '<p>Halo <strong>' + escapeHtmlServer_(authorUser.full_name) + '</strong>,</p><p>Pembayaran APC untuk naskah <strong>' + escapeHtmlServer_(updated.title) + '</strong> (' + escapeHtmlServer_(subId) + ') telah diverifikasi <strong>LUNAS</strong>. Terima kasih.</p>'
+      );
+    }
+  }
+
   return {
     success: true,
     data: updated,
@@ -1527,6 +1644,15 @@ function handleUpdateParticipantPayment_(token, payload) {
 
   updateObjectRow_(sheet, SCHEMA.Participants, found.rowIndex, updated);
   appendLog_(user.id, 'UPDATE_PARTICIPANT_PAYMENT', 'Verifikasi pembayaran peserta ' + partId + ' -> ' + paymentStatus);
+
+  if (paymentStatus === 'lunas' && updated.email) {
+    sendHtmlEmailSafe_(
+      updated.email,
+      'Pembayaran Peserta Terverifikasi LUNAS (' + partId + ')',
+      '<p>Halo <strong>' + escapeHtmlServer_(updated.full_name) + '</strong>,</p><p>Pembayaran peserta non-pemakalah Anda (' + escapeHtmlServer_(partId) + ') telah diverifikasi <strong>LUNAS</strong>. Sampai jumpa di SEMNAS RISTEK 2027!</p>'
+    );
+  }
+
   return {
     success: true,
     data: updated,
@@ -1580,6 +1706,19 @@ function handleAssignReviewer_(token, payload) {
   }
 
   appendLog_(user.id, 'ASSIGN_REVIEWER', 'Menugaskan reviewer ' + reviewerId + ' untuk ' + submissionId);
+
+  const reviewerUser = findUserById_(reviewerId);
+  if (reviewerUser && reviewerUser.email && subFound) {
+    sendHtmlEmailSafe_(
+      reviewerUser.email,
+      'Undangan Review Naskah (' + submissionId + ')',
+      '<p>Yth. <strong>' + escapeHtmlServer_(reviewerUser.full_name) + '</strong>,</p>' +
+      '<p>Anda ditugaskan sebagai Mitra Bestari (<em>Double-Blind Review</em>) untuk naskah berikut:</p>' +
+      '<ul><li>ID Naskah: <strong>' + escapeHtmlServer_(submissionId) + '</strong></li><li>Judul: <strong>' + escapeHtmlServer_(subFound.obj.title) + '</strong></li></ul>' +
+      '<p>Silakan masuk ke <a href="' + APP_PUBLIC_URL + '/dashboard.html#reviewer-queue">Dashboard Reviewer</a> untuk mengunduh naskah dan mengisi penilaian.</p>'
+    );
+  }
+
   return { success: true, data: review, message: 'Reviewer berhasil ditugaskan.' };
 }
 
@@ -1615,6 +1754,17 @@ function handleSubmitReview_(token, payload) {
 
   updateObjectRow_(sheet, SCHEMA.Reviews, found.rowIndex, updated);
   appendLog_(user.id, 'SUBMIT_REVIEW', 'Menyelesaikan review ' + reviewId + ' (' + recommendation + ')');
+
+  sendHtmlEmailSafe_(
+    getManagerNotificationEmails_(),
+    'Hasil Review Selesai: ' + updated.submission_id + ' (' + recommendation + ')',
+    '<p>Reviewer <strong>' + escapeHtmlServer_(user.full_name) + '</strong> telah menyelesaikan penilaian:</p>' +
+    '<ul><li>ID Naskah: <strong>' + escapeHtmlServer_(updated.submission_id) + '</strong></li><li>Rekomendasi: <strong>' + escapeHtmlServer_(recommendation) + '</strong></li></ul>' +
+    '<p><a href="' + APP_PUBLIC_URL + '/dashboard.html#editorial-submissions">Tinjau Keputusan Editorial</a></p>'
+  );
+  sendTelegramSafe_(
+    '✅ <b>HASIL REVIEW SELESAI</b>\nNaskah: <code>' + escapeTelegram_(updated.submission_id) + '</code>\nRekomendasi: <b>' + escapeTelegram_(recommendation) + '</b>\nReviewer: ' + escapeTelegram_(user.full_name)
+  );
 
   return { success: true, data: updated, message: 'Hasil review berhasil dikirim. E-Sertifikat Reviewer kini tersedia!' };
 }
@@ -2044,6 +2194,109 @@ function appendLog_(userId, action, details) {
     });
   } catch (e) {
     // Jangan ganggu proses utama jika log gagal ditulis
+  }
+}
+
+// ============================================================================
+// 13. NOTIFIKASI EMAIL (MailApp) & BOT TELEGRAM
+// ============================================================================
+
+function sanitizePublicConfig_(config) {
+  const copy = Object.assign({}, config || {});
+  delete copy.telegram_bot_token;
+  delete copy.telegram_chat_id;
+  return copy;
+}
+
+function escapeHtmlServer_(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function escapeTelegram_(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function getManagerNotificationEmails_() {
+  const emails = {};
+  emails[SYSTEM_SENDER_EMAIL] = true;
+  try {
+    const users = sheetToObjects_(getSheet_(SHEETS.USERS));
+    users.forEach(function (u) {
+      const role = String(u.role || '').toLowerCase();
+      const status = String(u.status || 'active').toLowerCase();
+      const em = String(u.email || '').trim();
+      if (status === 'active' && ['kaprodi', 'sekprodi', 'superadmin', 'editor'].indexOf(role) !== -1 && em.indexOf('@') !== -1) {
+        emails[em.toLowerCase()] = true;
+      }
+    });
+  } catch (e) {
+    Logger.log('Gagal mengambil daftar email pengelola: ' + e);
+  }
+  return Object.keys(emails);
+}
+
+function wrapEmailTemplate_(title, bodyHtml) {
+  return (
+    '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">' +
+    '<div style="background:#0F2C59;color:#ffffff;padding:18px 24px;">' +
+    '<div style="font-size:12px;color:#fbbf24;font-weight:bold;letter-spacing:0.5px;">SEMNAS RISTEK 2027 &bull; PRODI SI UNINDRA</div>' +
+    '<div style="font-size:17px;font-weight:bold;margin-top:4px;">' + escapeHtmlServer_(title) + '</div>' +
+    '</div>' +
+    '<div style="padding:22px 24px;color:#1e293b;font-size:14px;line-height:1.6;">' + bodyHtml + '</div>' +
+    '<div style="background:#f8fafc;padding:14px 24px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;">' +
+    'Dikirim otomatis oleh Sistem OJS Semnas Ristek SI UNINDRA (' + APP_PUBLIC_URL + '). Balas email ini untuk menghubungi pengelola (' + SYSTEM_SENDER_EMAIL + ').' +
+    '</div></div>'
+  );
+}
+
+function sendHtmlEmailSafe_(recipients, subject, bodyHtml) {
+  try {
+    const list = Array.isArray(recipients) ? recipients : [recipients];
+    const clean = list
+      .map(function (e) { return String(e || '').trim(); })
+      .filter(function (e) { return e.indexOf('@') !== -1; });
+    if (!clean.length) return;
+
+    MailApp.sendEmail({
+      to: clean.join(','),
+      subject: '[SEMNAS RISTEK 2027] ' + subject,
+      htmlBody: wrapEmailTemplate_(subject, bodyHtml),
+      name: 'OJS Semnas Ristek SI UNINDRA',
+      replyTo: SYSTEM_SENDER_EMAIL
+    });
+  } catch (err) {
+    Logger.log('sendHtmlEmailSafe_ error: ' + err);
+  }
+}
+
+function sendTelegramSafe_(htmlMessage) {
+  try {
+    const config = getCmsConfigMap_();
+    const props = PropertiesService.getScriptProperties();
+    const botToken = String(config.telegram_bot_token || props.getProperty('TELEGRAM_BOT_TOKEN') || '').trim();
+    const chatId = String(config.telegram_chat_id || props.getProperty('TELEGRAM_CHAT_ID') || '').trim();
+    if (!botToken || !chatId) return;
+
+    UrlFetchApp.fetch('https://api.telegram.org/bot' + botToken + '/sendMessage', {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        chat_id: chatId,
+        text: htmlMessage,
+        parse_mode: 'HTML',
+        disable_web_page_preview: true
+      }),
+      muteHttpExceptions: true
+    });
+  } catch (err) {
+    Logger.log('sendTelegramSafe_ error: ' + err);
   }
 }
 
