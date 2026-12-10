@@ -481,15 +481,35 @@ class DashboardController {
   // ==========================================================================
   bindEditorialFilter() {
     const select = document.getElementById('editorial-status-filter');
+    const searchInput = document.getElementById('editorial-search-input');
     const tbody = document.getElementById('editorial-table-body');
     if (!select || !tbody) return;
-    select.addEventListener('change', () => {
+
+    const applyFilter = () => {
       const val = select.value;
-      const filtered = val
-        ? this.data.submissions.filter((s) => s.status === val)
-        : this.data.submissions;
+      const q = String(searchInput?.value || '').trim().toLowerCase();
+      let filtered = DashboardView.sortEditorialSubmissions(this.data.submissions || []);
+
+      if (val === '__active__') {
+        filtered = filtered.filter((s) => !String(s.id || '').startsWith('LEG-'));
+      } else if (val) {
+        filtered = filtered.filter((s) => s.status === val);
+      }
+
+      if (q) {
+        filtered = filtered.filter((s) => {
+          const hay = `${s.id || ''} ${s.title || ''} ${s.author_name || ''} ${s.author_affiliation || ''}`.toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
       tbody.innerHTML = DashboardView.renderEditorialRows(filtered);
-    });
+    };
+
+    select.addEventListener('change', applyFilter);
+    if (searchInput) {
+      searchInput.addEventListener('input', applyFilter);
+    }
   }
 
   openEditorialManageModal(submissionId) {

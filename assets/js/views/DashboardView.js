@@ -539,8 +539,20 @@ export class DashboardView {
   // ==========================================================================
   // 5. EDITORIAL: SUBMISSIONS MANAGEMENT (PLAGIASI, ASSIGN REVIEWER, PUBLISH)
   // ==========================================================================
+  static sortEditorialSubmissions(subs = []) {
+    return [...subs].sort((a, b) => {
+      const aLeg = String(a.id || '').startsWith('LEG-') ? 1 : 0;
+      const bLeg = String(b.id || '').startsWith('LEG-') ? 1 : 0;
+      if (aLeg !== bLeg) return aLeg - bLeg;
+      return String(b.updated_at || b.created_at || '').localeCompare(String(a.updated_at || a.created_at || ''));
+    });
+  }
+
   static renderEditorialSubmissions(data) {
-    const subs = data.submissions || [];
+    const subs = this.sortEditorialSubmissions(data.submissions || []);
+    const activeSubs = subs.filter((s) => !String(s.id || '').startsWith('LEG-'));
+    const initialSubs = activeSubs.length ? activeSubs : subs;
+
     return `
       <div class="space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -548,12 +560,21 @@ export class DashboardView {
             <h2 class="text-xl font-extrabold text-cms-secondary">Manajemen Naskah Editorial</h2>
             <p class="text-xs text-slate-500">Cek skor plagiasi, tugaskan Reviewer/Dosen, ubah status (Accepted -> LoA), dan terbitkan ke Volume/Issue.</p>
           </div>
-          <select id="editorial-status-filter" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
-            <option value="">Semua Status (${subs.length})</option>
-            ${Object.entries(SUBMISSION_STATUS)
-              .map(([k, v]) => `<option value="${k}">${v.label}</option>`)
-              .join('')}
-          </select>
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              id="editorial-search-input"
+              placeholder="Cari judul, penulis, atau ID..."
+              class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white w-56 focus:outline-none focus:ring-2 focus:ring-[var(--cms-primary)]"
+            />
+            <select id="editorial-status-filter" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
+              ${activeSubs.length ? `<option value="__active__" selected>Naskah Aktif / Baru (${activeSubs.length})</option>` : ''}
+              <option value="" ${activeSubs.length ? '' : 'selected'}>Semua Naskah &amp; Arsip (${subs.length})</option>
+              ${Object.entries(SUBMISSION_STATUS)
+                .map(([k, v]) => `<option value="${k}">${v.label}</option>`)
+                .join('')}
+            </select>
+          </div>
         </div>
 
         <div class="academic-card overflow-hidden">
@@ -569,7 +590,7 @@ export class DashboardView {
                 </tr>
               </thead>
               <tbody id="editorial-table-body" class="divide-y divide-slate-100">
-                ${this.renderEditorialRows(subs)}
+                ${this.renderEditorialRows(initialSubs)}
               </tbody>
             </table>
           </div>
