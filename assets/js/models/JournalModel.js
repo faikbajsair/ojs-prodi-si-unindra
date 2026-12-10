@@ -71,6 +71,33 @@ export class JournalModel {
     return ApiService.post('deleteSubmission', { id });
   }
 
+  // --- Payments (Author APC & Editorial Verification) ---
+  static async uploadPaymentProof(id, file) {
+    SecurityCrypto.validateUploadFile(file, 'cms_assets', APP_CONFIG.MAX_UPLOAD_SIZE_MB);
+    const dataUrl = await this._fileToBase64(file);
+    const base64Data = String(dataUrl || '').split(',')[1] || '';
+    return ApiService.post('uploadPaymentProof', {
+      id,
+      file_name: file.name,
+      mime_type: file.type || 'application/octet-stream',
+      base64_data: base64Data
+    });
+  }
+
+  static async updateSubmissionPayment(id, paymentStatus) {
+    return ApiService.post('updateSubmissionPayment', {
+      id,
+      payment_status: paymentStatus
+    });
+  }
+
+  static async updateParticipantPayment(id, paymentStatus) {
+    return ApiService.post('updateParticipantPayment', {
+      id,
+      payment_status: paymentStatus
+    });
+  }
+
   // --- Reviews ---
   static async assignReviewer(submissionId, reviewerId) {
     return ApiService.post('assignReviewer', {

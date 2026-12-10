@@ -28,6 +28,7 @@ class DashboardController {
       'reviewer-queue': 'Meninjau Tugas Review (Double-Blind)',
       'editorial-submissions': 'Mengelola Manajemen Naskah Editorial',
       'editorial-issues': 'Mengelola Volume & Nomor (Issues)',
+      'admin-payments': 'Memverifikasi Peserta & Pembayaran',
       'admin-users': 'Mengelola Manajemen Pengguna & Dosen',
       'admin-cms': 'Mengedit Tampilan White-Label CMS',
       'admin-logs': 'Memantau Log Aktivitas & Pengguna Aktif',
@@ -149,6 +150,9 @@ class DashboardController {
         break;
       case 'editorial-issues':
         contentEl.innerHTML = DashboardView.renderEditorialIssues(this.data);
+        break;
+      case 'admin-payments':
+        contentEl.innerHTML = DashboardView.renderAdminPayments(this.data);
         break;
       case 'admin-users':
         contentEl.innerHTML = DashboardView.renderAdminUsers(this.data);
@@ -1104,6 +1108,98 @@ class DashboardController {
       if (editUserBtn) {
         const u = this.data?.users?.find((x) => x.id === editUserBtn.dataset.editUser);
         if (u) this.openUserFormModal(u);
+        return;
+      }
+
+      const uploadPayBtn = e.target.closest('[data-upload-payment-proof]');
+      if (uploadPayBtn) {
+        this.openUploadPaymentProofModal(uploadPayBtn.dataset.uploadPaymentProof);
+        return;
+      }
+
+      const verifyPartBtn = e.target.closest('[data-verify-participant-payment]');
+      if (verifyPartBtn) {
+        const id = verifyPartBtn.dataset.verifyParticipantPayment;
+        const paymentStatus = verifyPartBtn.dataset.paymentStatus;
+        UiComponents.setLoading(true, 'Memperbarui status pembayaran peserta...');
+        try {
+          const res = await JournalModel.updateParticipantPayment(id, paymentStatus);
+          UiComponents.showToast(res.message || 'Status pembayaran peserta diperbarui.', 'success');
+          await this.loadDashboardData();
+        } catch (err) {
+          UiComponents.showToast(err.message, 'error');
+        } finally {
+          UiComponents.setLoading(false);
+        }
+        return;
+      }
+
+      const verifySubBtn = e.target.closest('[data-verify-submission-payment]');
+      if (verifySubBtn) {
+        const id = verifySubBtn.dataset.verifySubmissionPayment;
+        const paymentStatus = verifySubBtn.dataset.paymentStatus;
+        UiComponents.setLoading(true, 'Memperbarui status pembayaran naskah...');
+        try {
+          const res = await JournalModel.updateSubmissionPayment(id, paymentStatus);
+          UiComponents.showToast(res.message || 'Status pembayaran naskah diperbarui.', 'success');
+          await this.loadDashboardData();
+        } catch (err) {
+          UiComponents.showToast(err.message, 'error');
+        } finally {
+          UiComponents.setLoading(false);
+        }
+      }
+    });
+  }
+
+  openUploadPaymentProofModal(subId) {
+    const sub = this.data?.submissions?.find((s) => s.id === subId);
+    if (!sub) return;
+
+    const bodyHtml = `
+      <form id="form-upload-payment-proof" class="space-y-4">
+        <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-slate-700 space-y-1">
+          <div class="font-bold text-cms-secondary">${UiComponents.escapeHtml(sub.title)}</div>
+          <div>Transfer APC (Gel. 1 Rp 175.000 / Gel. 2 Rp 250.000) ke:</div>
+          <div>&bull; <strong>BCA 7401220031</strong> a.n. Zaimatun Niswati</div>
+          <div>&bull; <strong>Mandiri 1290004012353</strong> a.n. Dwi Marlina</div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">File Bukti Transfer (JPG, PNG, PDF) *</label>
+          <input type="file" name="proof_file" required accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:font-bold file:bg-slate-100 file:text-cms-secondary hover:file:bg-slate-200" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold btn-accent-cms shadow">
+          Kirim Bukti Pembayaran
+        </button>
+      </form>
+    `;
+
+    UiComponents.openModal({
+      title: 'Unggah Bukti Pembayaran APC',
+      bodyHtml,
+      size: 'max-w-md',
+      onMount: (root) => {
+        const form = root.querySelector('#form-upload-payment-proof');
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fileInput = form.querySelector('input[name="proof_file"]');
+          const file = fileInput?.files?.[0];
+          if (!file) {
+            UiComponents.showToast('Pilih file bukti pembayaran terlebih dahulu.', 'error');
+            return;
+          }
+          UiComponents.setLoading(true, 'Mengunggah bukti pembayaran...');
+          try {
+            const res = await JournalModel.uploadPaymentProof(subId, file);
+            UiComponents.closeModal();
+            UiComponents.showToast(res.message || 'Bukti pembayaran berhasil diunggah.', 'success');
+            await this.loadDashboardData();
+          } catch (err) {
+            UiComponents.showToast(err.message, 'error');
+          } finally {
+            UiComponents.setLoading(false);
+          }
+        });
       }
     });
   }

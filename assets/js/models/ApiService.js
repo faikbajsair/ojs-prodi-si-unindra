@@ -196,6 +196,19 @@ export class ApiService {
       });
   }
 
+  static _computeDemoParticipantQuota(db) {
+    const list = db.Participants || [];
+    const freeUsed = list.filter(
+      (p) => p.is_free_quota === true || p.payment_status === 'lunas_free' || p.status === 'registered_free'
+    ).length;
+    return {
+      free_limit: 50,
+      free_used: freeUsed,
+      free_remaining: Math.max(0, 50 - freeUsed),
+      total_participants: list.length
+    };
+  }
+
   static async _handleDemoRequest(action, payload = {}) {
     await new Promise((r) => setTimeout(r, 110));
     const db = await this._loadDemoDb();
@@ -243,7 +256,13 @@ export class ApiService {
 
         return {
           success: true,
-          data: { config: db.CMS_Config, issues, articles, editorialTeam }
+          data: {
+            config: db.CMS_Config,
+            issues,
+            articles,
+            editorialTeam,
+            participantQuota: this._computeDemoParticipantQuota(db)
+          }
         };
       }
 
@@ -324,13 +343,43 @@ export class ApiService {
       }
 
       case 'registerParticipant': {
+        db.Participants = db.Participants || [];
+        const quotaBefore = this._computeDemoParticipantQuota(db);
+        const category = String(payload.category || 'mahasiswa');
+        const qualifiesFree = category === 'mahasiswa' && quotaBefore.free_used < 50;
+        const quotaSlot = qualifiesFree ? quotaBefore.free_used + 1 : '';
+        const proofUrl = payload.file_name
+          ? `https://drive.google.com/file/d/DEMO-${Date.now()}/view`
+          : '';
+        const paymentStatus = qualifiesFree
+          ? 'lunas_free'
+          : proofUrl
+          ? 'menunggu_verifikasi'
+          : 'belum_bayar';
+        const participant = {
+          id: `PRT-DEMO-${Date.now()}`,
+          full_name: payload.full_name || 'Peserta',
+          email: payload.email || '',
+          whatsapp: payload.whatsapp || '',
+          affiliation: payload.affiliation || '',
+          category,
+          payment_proof_url: proofUrl,
+          status: qualifiesFree ? 'registered_free' : proofUrl ? 'pending_verification' : 'pending_payment',
+          created_at: now,
+          is_free_quota: qualifiesFree,
+          quota_slot: quotaSlot,
+          payment_status: paymentStatus
+        };
+        db.Participants.push(participant);
+        await this._saveDemoDb(db);
+        const quotaAfter = this._computeDemoParticipantQuota(db);
         return {
           success: true,
-          message: 'Pendaftaran Peserta Non-Pemakalah berhasil dicatat (Mode Demo)!',
-          participant: {
-            id: `PRT-DEMO-${Date.now()}`,
-            full_name: payload.full_name || 'Peserta'
-          }
+          message: qualifiesFree
+            ? `Pendaftaran berhasil! Masuk kuota GRATIS 50 Mahasiswa (Slot #${quotaSlot}/50).`
+            : 'Pendaftaran berhasil! Status: Menunggu Pembayaran Rp 50.000 (Mode Demo).',
+          participant,
+          quota: quotaAfter
         };
       }
 
@@ -461,6 +510,8 @@ export class ApiService {
             submissions,
             reviews,
             reviewers,
+            participants: isEditorial ? [...(db.Participants || [])].reverse() : [],
+            participantQuota: isEditorial ? this._computeDemoParticipantQuota(db) : null,
             users: isAdmin ? allUsers : [],
             logs: isAdmin ? this._enrichDemoLogs(db, userMap) : [],
             activeUsers: isAdmin ? this._getDemoActiveUsers(db) : []
@@ -549,7 +600,45 @@ export class ApiService {
         sub.updated_at = now;
         this._appendDemoLog(db, user.id, 'UPDATE_SUBMISSION', `Update ${sub.id} -> ${sub.status}`);
         await this._saveDemoDb(db);
-        return { success: true, data: sub, message: 'Data naskah berhasil diperbarui.' };
+        return { success: true, data: sub, message: 'Data naskah diperbarui.' };
+      }
+
+      case 'uploadPaymentProof': {
+        const user = this._getDemoUserByToken(db);
+        const sub = db.Submissions.find((s) => s.id === payload.id);
+        if (!sub) throw new Error('Naskah tidak ditemukan.');
+        if (sub.author_id !== user.id && !EDITORIAL_ROLES.includes(user.role)) {
+          throw new Error('Tidak memiliki izin mengunggah bukti bayar.');
+        }
+        sub.payment_proof_url = `https://drive.google.com/file/d/DEMO-APC-${Date.now()}/view`;
+        sub.payment_status = 'menunggu_verifikasi';
+        sub.updated_at = now;
+        this._appendDemoLog(db, user.id, 'UPLOAD_PAYMENT_PROOF', `Upload bukti bayar APC ${sub.id}`);
+        await this._saveDemoDb(db);
+        return { success: true, data: sub, message: 'Bukti pembayaran diunggah (Mode Demo).' };
+      }
+
+      case 'updateSubmissionPayment': {
+        const user = this._getDemoUserByToken(db);
+        if (!EDITORIAL_ROLES.includes(user.role)) throw new Error('Akses ditolak.');
+        const sub = db.Submissions.find((s) => s.id === payload.id);
+        if (!sub) throw new Error('Naskah tidak ditemukan.');
+        sub.payment_status = String(payload.payment_status || 'lunas');
+        sub.updated_at = now;
+        this._appendDemoLog(db, user.id, 'UPDATE_SUBMISSION_PAYMENT', `Pembayaran ${sub.id} -> ${sub.payment_status}`);
+        await this._saveDemoDb(db);
+        return { success: true, data: sub, message: `Status pembayaran naskah -> ${sub.payment_status}` };
+      }
+
+      case 'updateParticipantPayment': {
+        const user = this._getDemoUserByToken(db);
+        if (!EDITORIAL_ROLES.includes(user.role)) throw new Error('Akses ditolak.');
+        const part = (db.Participants || []).find((p) => p.id === payload.id);
+        if (!part) throw new Error('Peserta tidak ditemukan.');
+        part.payment_status = String(payload.payment_status || 'lunas');
+        this._appendDemoLog(db, user.id, 'UPDATE_PARTICIPANT_PAYMENT', `Pembayaran peserta ${part.id} -> ${part.payment_status}`);
+        await this._saveDemoDb(db);
+        return { success: true, data: part, message: `Status pembayaran peserta -> ${part.payment_status}` };
       }
 
       case 'deleteSubmission': {

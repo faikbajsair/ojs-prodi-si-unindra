@@ -16,6 +16,7 @@ class PublicController {
       issues: [],
       articles: [],
       editorialTeam: [],
+      participantQuota: null,
       searchQuery: '',
       selectedIssueId: '',
       currentPage: 1,
@@ -39,6 +40,7 @@ class PublicController {
       this.state.issues = pubData.issues || [];
       this.state.articles = pubData.articles || [];
       this.state.editorialTeam = pubData.editorialTeam || [];
+      this.state.participantQuota = pubData.participantQuota || null;
 
       await CmsModel.saveCache(this.state.config);
       CmsModel.applyThemeToDOM(this.state.config);
@@ -257,6 +259,7 @@ class PublicController {
 
       if (e.target.closest('[data-open-participant-reg]')) {
         PublicView.openParticipantRegModal({
+          participantQuota: this.state.participantQuota,
           onSubmit: async (formData) => {
             UiComponents.setLoading(true, 'Mengirim pendaftaran peserta...');
             try {
@@ -283,6 +286,9 @@ class PublicController {
                 ...proofPayload
               });
               UiComponents.closeModal();
+              if (res.quota) {
+                this.state.participantQuota = res.quota;
+              }
               UiComponents.showToast(
                 res.message || `Pendaftaran berhasil! Kode Registrasi: ${res.participant?.id || 'TERDAFTAR'}`,
                 'success'

@@ -30,6 +30,8 @@ const SHEETS = {
   PARTICIPANTS: 'Participants'
 };
 
+const FREE_PARTICIPANT_QUOTA = 50;
+
 const SCHEMA = {
   CMS_Config: ['key', 'value', 'updated_at'],
   Users: [
@@ -68,7 +70,9 @@ const SCHEMA = {
     'doi',
     'pages',
     'created_at',
-    'updated_at'
+    'updated_at',
+    'payment_status',
+    'payment_proof_url'
   ],
   Reviews: [
     'id',
@@ -91,7 +95,10 @@ const SCHEMA = {
     'category',
     'payment_proof_url',
     'status',
-    'created_at'
+    'created_at',
+    'is_free_quota',
+    'quota_slot',
+    'payment_status'
   ]
 };
 
@@ -511,6 +518,16 @@ function doPost(e) {
 
       case 'deleteSubmission':
         return jsonResponse_(handleDeleteSubmission_(token, payload));
+
+      // --- PAYMENTS (AUTHOR & EDITORIAL) ---
+      case 'uploadPaymentProof':
+        return jsonResponse_(handleUploadPaymentProof_(token, payload));
+
+      case 'updateSubmissionPayment':
+        return jsonResponse_(handleUpdateSubmissionPayment_(token, payload));
+
+      case 'updateParticipantPayment':
+        return jsonResponse_(handleUpdateParticipantPayment_(token, payload));
 
       // --- REVIEWS (EDITORIAL & REVIEWER) ---
       case 'assignReviewer':
@@ -957,6 +974,26 @@ function handleVerifySession_(token) {
 // 4. PUBLIC PORTAL ENDPOINTS
 // ============================================================================
 
+function computeParticipantQuota_(participants) {
+  const list = participants || [];
+  let freeUsed = 0;
+  list.forEach(function (p) {
+    const isFree = (
+      p.is_free_quota === true ||
+      String(p.is_free_quota).toLowerCase() === 'true' ||
+      p.payment_status === 'lunas_free' ||
+      p.status === 'registered_free'
+    );
+    if (isFree) freeUsed += 1;
+  });
+  return {
+    free_limit: FREE_PARTICIPANT_QUOTA,
+    free_used: freeUsed,
+    free_remaining: Math.max(0, FREE_PARTICIPANT_QUOTA - freeUsed),
+    total_participants: list.length
+  };
+}
+
 function handleRegisterParticipant_(payload) {
   const fullName = String(payload.full_name || '').trim();
   const email = String(payload.email || '').trim().toLowerCase();
@@ -970,7 +1007,7 @@ function handleRegisterParticipant_(payload) {
 
   let proofUrl = '';
   if (payload.base64_data && payload.file_name) {
-    const folder = getOrCreateDriveStorageFolder_('cms_assets');
+    const folder = getOrCreateDriveStorageFolder_('payment_proofs');
     const bytes = Utilities.base64Decode(payload.base64_data);
     const blob = Utilities.newBlob(bytes, payload.mime_type || 'application/octet-stream', 'PRT_' + Date.now() + '_' + payload.file_name);
     const file = folder.createFile(blob);
@@ -978,26 +1015,55 @@ function handleRegisterParticipant_(payload) {
     proofUrl = 'https://drive.google.com/file/d/' + file.getId() + '/view?usp=sharing';
   }
 
-  const sheet = getSheet_(SHEETS.PARTICIPANTS);
-  const participant = {
-    id: generateId_('PRT'),
-    full_name: fullName,
-    email: email,
-    whatsapp: whatsapp,
-    affiliation: affiliation,
-    category: category,
-    payment_proof_url: proofUrl,
-    status: category === 'mahasiswa' ? 'registered_free' : (proofUrl ? 'pending_verification' : 'pending_payment'),
-    created_at: new Date().toISOString()
-  };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  let participant;
+  let quotaAfter;
+  try {
+    const sheet = getSheet_(SHEETS.PARTICIPANTS);
+    const existing = sheetToObjects_(sheet);
+    const quotaBefore = computeParticipantQuota_(existing);
+    const qualifiesFree = (category === 'mahasiswa' && quotaBefore.free_used < FREE_PARTICIPANT_QUOTA);
+    const quotaSlot = qualifiesFree ? (quotaBefore.free_used + 1) : '';
+    const paymentStatus = qualifiesFree
+      ? 'lunas_free'
+      : (proofUrl ? 'menunggu_verifikasi' : 'belum_bayar');
 
-  appendObjectRow_(sheet, SCHEMA.Participants, participant);
-  appendLog_('SYSTEM', 'REGISTER_PARTICIPANT', 'Peserta Non-Pemakalah baru: ' + fullName + ' (' + category + ').');
+    participant = {
+      id: generateId_('PRT'),
+      full_name: fullName,
+      email: email,
+      whatsapp: whatsapp,
+      affiliation: affiliation,
+      category: category,
+      payment_proof_url: proofUrl,
+      status: qualifiesFree ? 'registered_free' : (proofUrl ? 'pending_verification' : 'pending_payment'),
+      created_at: new Date().toISOString(),
+      is_free_quota: qualifiesFree,
+      quota_slot: quotaSlot,
+      payment_status: paymentStatus
+    };
+
+    appendObjectRow_(sheet, SCHEMA.Participants, participant);
+    quotaAfter = computeParticipantQuota_(existing.concat([participant]));
+  } finally {
+    lock.releaseLock();
+  }
+
+  const freeLabel = participant.is_free_quota
+    ? ('Masuk Free 50 (Slot #' + participant.quota_slot + '/' + FREE_PARTICIPANT_QUOTA + ')')
+    : 'Non-Free (Rp 50.000)';
+  appendLog_('SYSTEM', 'REGISTER_PARTICIPANT', 'Peserta Non-Pemakalah baru: ' + fullName + ' (' + category + ' - ' + freeLabel + ').');
+
+  const msg = participant.is_free_quota
+    ? ('Pendaftaran berhasil! Anda masuk kuota GRATIS 50 Mahasiswa pertama (Slot #' + participant.quota_slot + '/' + FREE_PARTICIPANT_QUOTA + '). Kode: ' + participant.id)
+    : ('Pendaftaran berhasil! Kuota Free 50 tidak berlaku untuk pendaftaran ini (' + (category === 'mahasiswa' ? 'kuota 50 sudah penuh' : 'kategori Umum') + '). Biaya Rp 50.000. Kode: ' + participant.id);
 
   return {
     success: true,
-    message: 'Pendaftaran berhasil! Kode Registrasi Anda: ' + participant.id,
-    participant: participant
+    message: msg,
+    participant: participant,
+    quota: quotaAfter
   };
 }
 
@@ -1056,13 +1122,17 @@ function handleGetPublicData_() {
     })
     .map(sanitizeUser_);
 
+  const participants = sheetToObjects_(getSheet_(SHEETS.PARTICIPANTS));
+  const participantQuota = computeParticipantQuota_(participants);
+
   return {
     success: true,
     data: {
       config: config,
       issues: issues,
       articles: publishedArticles,
-      editorialTeam: editorialTeam
+      editorialTeam: editorialTeam,
+      participantQuota: participantQuota
     }
   };
 }
@@ -1213,6 +1283,13 @@ function handleGetDashboardData_(token) {
 
   recordUserPresence_(currentUser, 'Membuka Dashboard');
 
+  const allParticipants = isEditorial
+    ? sheetToObjects_(getSheet_(SHEETS.PARTICIPANTS)).sort(function (a, b) {
+        return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+      })
+    : [];
+  const participantQuota = isEditorial ? computeParticipantQuota_(allParticipants) : null;
+
   return {
     success: true,
     data: {
@@ -1223,6 +1300,8 @@ function handleGetDashboardData_(token) {
       submissions: submissions,
       reviews: myReviews,
       reviewers: reviewers,
+      participants: allParticipants,
+      participantQuota: participantQuota,
       users: isAdmin ? allUsers : [],
       logs: isAdmin ? enrichLogs_(allLogs, userMap) : [],
       activeUsers: isAdmin ? getActiveUsersList_() : []
@@ -1260,7 +1339,9 @@ function handleCreateSubmission_(token, payload) {
     doi: '',
     pages: '',
     created_at: now,
-    updated_at: now
+    updated_at: now,
+    payment_status: 'belum_bayar',
+    payment_proof_url: ''
   };
 
   appendObjectRow_(getSheet_(SHEETS.SUBMISSIONS), SCHEMA.Submissions, submission);
@@ -1340,6 +1421,116 @@ function handleDeleteSubmission_(token, payload) {
   sheet.deleteRow(found.rowIndex);
   appendLog_(user.id, 'DELETE_SUBMISSION', 'Menghapus naskah: ' + subId);
   return { success: true, message: 'Naskah berhasil dihapus.' };
+}
+
+function handleUploadPaymentProof_(token, payload) {
+  const user = verifyToken_(token);
+  const subId = String(payload.id || '').trim();
+  const sheet = getSheet_(SHEETS.SUBMISSIONS);
+  const found = findRowByField_(sheet, 'id', subId);
+  if (!found) {
+    return { success: false, error: 'Naskah tidak ditemukan.' };
+  }
+  if (found.obj.author_id !== user.id && EDITORIAL_ROLES.indexOf(user.role) === -1) {
+    return { success: false, error: 'Anda tidak berwenang mengunggah bukti bayar untuk naskah ini.' };
+  }
+
+  let proofUrl = String(payload.payment_proof_url || '').trim();
+  if (payload.base64_data && payload.file_name) {
+    const folder = getOrCreateDriveStorageFolder_('payment_proofs');
+    const bytes = Utilities.base64Decode(payload.base64_data);
+    const blob = Utilities.newBlob(bytes, payload.mime_type || 'application/octet-stream', 'APC_' + subId + '_' + Date.now() + '_' + payload.file_name);
+    const file = folder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    proofUrl = 'https://drive.google.com/file/d/' + file.getId() + '/view?usp=sharing';
+  }
+
+  if (!proofUrl) {
+    return { success: false, error: 'File bukti pembayaran wajib dipilih.' };
+  }
+
+  const updated = Object.assign({}, found.obj, {
+    payment_proof_url: proofUrl,
+    payment_status: 'menunggu_verifikasi',
+    updated_at: new Date().toISOString()
+  });
+
+  updateObjectRow_(sheet, SCHEMA.Submissions, found.rowIndex, updated);
+  appendLog_(user.id, 'UPLOAD_PAYMENT_PROOF', 'Mengunggah bukti bayar APC untuk naskah ' + subId);
+  return {
+    success: true,
+    data: updated,
+    message: 'Bukti pembayaran berhasil diunggah dan menunggu verifikasi panitia.'
+  };
+}
+
+function handleUpdateSubmissionPayment_(token, payload) {
+  const user = verifyToken_(token);
+  requireRoles_(user, EDITORIAL_ROLES);
+
+  const subId = String(payload.id || '').trim();
+  const paymentStatus = String(payload.payment_status || 'lunas').trim();
+  const allowed = ['lunas', 'menunggu_verifikasi', 'belum_bayar'];
+  if (allowed.indexOf(paymentStatus) === -1) {
+    return { success: false, error: 'Status pembayaran tidak valid.' };
+  }
+
+  const sheet = getSheet_(SHEETS.SUBMISSIONS);
+  const found = findRowByField_(sheet, 'id', subId);
+  if (!found) {
+    return { success: false, error: 'Naskah tidak ditemukan.' };
+  }
+
+  const updated = Object.assign({}, found.obj, {
+    payment_status: paymentStatus,
+    updated_at: new Date().toISOString()
+  });
+
+  updateObjectRow_(sheet, SCHEMA.Submissions, found.rowIndex, updated);
+  appendLog_(user.id, 'UPDATE_SUBMISSION_PAYMENT', 'Verifikasi pembayaran naskah ' + subId + ' -> ' + paymentStatus);
+  return {
+    success: true,
+    data: updated,
+    message: 'Status pembayaran naskah diperbarui menjadi ' + paymentStatus + '.'
+  };
+}
+
+function handleUpdateParticipantPayment_(token, payload) {
+  const user = verifyToken_(token);
+  requireRoles_(user, EDITORIAL_ROLES);
+
+  const partId = String(payload.id || '').trim();
+  const paymentStatus = String(payload.payment_status || 'lunas').trim();
+  const allowed = ['lunas', 'lunas_free', 'menunggu_verifikasi', 'belum_bayar'];
+  if (allowed.indexOf(paymentStatus) === -1) {
+    return { success: false, error: 'Status pembayaran peserta tidak valid.' };
+  }
+
+  const sheet = getSheet_(SHEETS.PARTICIPANTS);
+  const found = findRowByField_(sheet, 'id', partId);
+  if (!found) {
+    return { success: false, error: 'Data peserta tidak ditemukan.' };
+  }
+
+  const statusMap = {
+    lunas: 'verified_paid',
+    lunas_free: 'registered_free',
+    menunggu_verifikasi: 'pending_verification',
+    belum_bayar: 'pending_payment'
+  };
+
+  const updated = Object.assign({}, found.obj, {
+    payment_status: paymentStatus,
+    status: statusMap[paymentStatus] || found.obj.status
+  });
+
+  updateObjectRow_(sheet, SCHEMA.Participants, found.rowIndex, updated);
+  appendLog_(user.id, 'UPDATE_PARTICIPANT_PAYMENT', 'Verifikasi pembayaran peserta ' + partId + ' -> ' + paymentStatus);
+  return {
+    success: true,
+    data: updated,
+    message: 'Status pembayaran peserta diperbarui menjadi ' + paymentStatus + '.'
+  };
 }
 
 // ============================================================================
@@ -1750,6 +1941,14 @@ function getSheet_(name) {
   if (!sheet) {
     setupDatabase();
     sheet = ss.getSheetByName(name);
+  }
+  const expectedHeaders = SCHEMA[name];
+  if (sheet && expectedHeaders && sheet.getLastRow() >= 1) {
+    const lastCol = sheet.getLastColumn();
+    if (lastCol < expectedHeaders.length) {
+      const missing = expectedHeaders.slice(lastCol);
+      sheet.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]);
+    }
   }
   return sheet;
 }

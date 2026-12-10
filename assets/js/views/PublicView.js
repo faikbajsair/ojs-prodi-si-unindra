@@ -556,13 +556,27 @@ export class PublicView {
     });
   }
 
-  static openParticipantRegModal({ onSubmit }) {
+  static openParticipantRegModal({ onSubmit, participantQuota = null }) {
+    const freeLimit = Number(participantQuota?.free_limit || 50);
+    const freeUsed = Number(participantQuota?.free_used || 0);
+    const freeRemaining = participantQuota
+      ? Math.max(0, Number(participantQuota.free_remaining ?? (freeLimit - freeUsed)))
+      : freeLimit;
+    const isQuotaFull = freeRemaining <= 0;
+
     const bodyHtml = `
       <form id="form-participant-reg" class="space-y-4">
         <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-slate-700 space-y-1">
           <div class="font-bold text-cms-secondary">Informasi Peserta Non-Pemakalah SEMNAS RISTEK 2027</div>
-          <div>&bull; <strong>Mahasiswa:</strong> Gratis untuk 100 pendaftar pertama.</div>
-          <div>&bull; <strong>Umum / Dosen / Praktisi:</strong> Rp 50.000 (Transfer ke Bank Mandiri <strong>1290004012353</strong> a.n. Dwi Marlina &bull; Konfirmasi WA: 081381674008).</div>
+          <div>&bull; <strong>Mahasiswa:</strong> Gratis untuk 50 pendaftar pertama.</div>
+          <div>&bull; <strong>Umum / Non-Gratis:</strong> Rp 50.000 (Transfer ke Bank Mandiri <strong>1290004012353</strong> a.n. Dwi Marlina &bull; Konfirmasi WA: 081381674008).</div>
+          <div class="pt-1 font-semibold ${isQuotaFull ? 'text-rose-700' : 'text-emerald-700'}">
+            Status Kuota Free Mahasiswa: ${
+              isQuotaFull
+                ? `Penuh (${freeUsed}/${freeLimit}) &mdash; Pendaftar berikutnya dikenakan biaya Rp 50.000.`
+                : `Tersedia ${freeRemaining} dari ${freeLimit} kuota gratis (${freeUsed}/${freeLimit} terpakai).`
+            }
+          </div>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap &amp; Gelar (untuk E-Sertifikat) *</label>
@@ -586,13 +600,13 @@ export class PublicView {
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Peserta *</label>
             <select name="category" id="participant-category-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
-              <option value="mahasiswa">Mahasiswa (Gratis 100 Pendaftar Pertama)</option>
+              <option value="mahasiswa">${isQuotaFull ? 'Mahasiswa (Kuota Free 50 Penuh - Rp 50.000)' : 'Mahasiswa (Gratis 50 Pendaftar Pertama)'}</option>
               <option value="umum">Umum / Dosen / Praktisi (Rp 50.000)</option>
             </select>
           </div>
         </div>
         <div id="participant-proof-wrap">
-          <label class="block text-xs font-bold text-slate-700 mb-1">Bukti Transfer / Kartu Mahasiswa (JPG/PNG/PDF, Opsional untuk Mahasiswa)</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Bukti Transfer / Kartu Mahasiswa (JPG/PNG/PDF${isQuotaFull ? ', Wajib untuk Non-Free' : ', Opsional untuk Mahasiswa Free'})</label>
           <input type="file" name="proof_file" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:font-bold file:bg-slate-100 file:text-cms-secondary hover:file:bg-slate-200" />
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold btn-accent-cms shadow">

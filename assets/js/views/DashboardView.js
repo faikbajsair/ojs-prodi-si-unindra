@@ -20,6 +20,7 @@ export class DashboardView {
       { id: 'reviewer-queue', label: 'Tugas Review (Double-Blind)', icon: '🔍', visible: isReviewer },
       { id: 'editorial-submissions', label: 'Manajemen Naskah', icon: '🗂️', visible: isEditorial },
       { id: 'editorial-issues', label: 'Volume & Nomor (Issues)', icon: '📚', visible: isEditorial },
+      { id: 'admin-payments', label: 'Peserta & Pembayaran', icon: '💳', visible: isEditorial },
       { id: 'admin-users', label: 'Manajemen Pengguna', icon: '👥', visible: isAdmin },
       { id: 'admin-cms', label: 'White-Label CMS', icon: '🎨', visible: isAdmin },
       { id: 'admin-logs', label: 'Log Aktivitas', icon: '🛡️', visible: isAdmin },
@@ -398,6 +399,7 @@ export class DashboardView {
                     <div class="flex flex-wrap items-center gap-2 text-xs">
                       <span class="font-mono font-bold text-slate-500">${UiComponents.escapeHtml(sub.id)}</span>
                       ${UiComponents.renderStatusBadge(sub.status)}
+                      ${this.renderPaymentBadge(sub.payment_status || 'belum_bayar')}
                       ${sub.plagiarism_score ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">Plagiasi: ${UiComponents.escapeHtml(sub.plagiarism_score)}%</span>` : ''}
                     </div>
                     <h3 class="text-base sm:text-lg font-bold text-cms-secondary">${UiComponents.escapeHtml(sub.title)}</h3>
@@ -412,6 +414,16 @@ export class DashboardView {
                     ${
                       canRevise
                         ? `<button type="button" data-open-revision="${UiComponents.escapeHtml(sub.id)}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-orange-500 text-white hover:bg-orange-600">Unggah Revisi</button>`
+                        : ''
+                    }
+                    ${
+                      sub.payment_proof_url
+                        ? `<a href="${UiComponents.escapeHtml(sub.payment_proof_url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100">Bukti Bayar</a>`
+                        : ''
+                    }
+                    ${
+                      sub.payment_status !== 'lunas'
+                        ? `<button type="button" data-upload-payment-proof="${UiComponents.escapeHtml(sub.id)}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700">Upload Bukti Bayar</button>`
                         : ''
                     }
                     ${
@@ -850,6 +862,191 @@ export class DashboardView {
             <button type="submit" class="px-7 py-2.5 rounded-xl text-sm font-bold btn-accent-cms">Simpan Perubahan CMS White-Label</button>
           </div>
         </form>
+      </div>
+    `;
+  }
+
+  static renderPaymentBadge(paymentStatus, isFreeQuota = false, quotaSlot = '') {
+    const status = String(paymentStatus || 'belum_bayar');
+    const isFree = isFreeQuota === true || String(isFreeQuota).toLowerCase() === 'true' || status === 'lunas_free';
+    if (isFree) {
+      const slotText = quotaSlot ? ` #${UiComponents.escapeHtml(String(quotaSlot))}/50` : '';
+      return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Lunas (Free 50${slotText})</span>`;
+    }
+    if (status === 'lunas') {
+      return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Lunas</span>';
+    }
+    if (status === 'menunggu_verifikasi') {
+      return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Menunggu Verifikasi</span>';
+    }
+    return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">Belum Bayar</span>';
+  }
+
+  static renderAdminPayments(data) {
+    const participants = data.participants || [];
+    const quota = data.participantQuota || { free_limit: 50, free_used: 0, free_remaining: 50 };
+    const submissions = (data.submissions || []).filter((s) => !String(s.id || '').startsWith('LEG-'));
+
+    const paidParticipantsCount = participants.filter((p) => ['lunas', 'lunas_free'].includes(p.payment_status) || p.is_free_quota === true || String(p.is_free_quota).toLowerCase() === 'true').length;
+    const pendingCount =
+      participants.filter((p) => p.payment_status === 'menunggu_verifikasi').length +
+      submissions.filter((s) => s.payment_status === 'menunggu_verifikasi').length;
+    const unpaidCount =
+      participants.filter((p) => !['lunas', 'lunas_free', 'menunggu_verifikasi'].includes(p.payment_status) && p.is_free_quota !== true && String(p.is_free_quota).toLowerCase() !== 'true').length +
+      submissions.filter((s) => !['lunas', 'menunggu_verifikasi'].includes(s.payment_status)).length;
+
+    return `
+      <div class="space-y-6">
+        <div>
+          <h2 class="text-xl font-extrabold text-cms-secondary">Peserta Non-Pemakalah &amp; Verifikasi Pembayaran</h2>
+          <p class="text-xs text-slate-500">Pantau kuota Gratis 50 Mahasiswa pertama, verifikasi bukti transfer peserta, dan status pembayaran APC pemakalah.</p>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="academic-card p-4 border border-emerald-200 bg-emerald-50/70">
+            <div class="text-xs font-bold text-emerald-800">Kuota Free 50 Mahasiswa</div>
+            <div class="text-2xl font-extrabold text-emerald-900 mt-1">${quota.free_used} / ${quota.free_limit}</div>
+            <div class="text-[11px] text-emerald-700 mt-0.5">Sisa kuota gratis: ${quota.free_remaining}</div>
+          </div>
+          <div class="academic-card p-4 border border-sky-200 bg-sky-50/70">
+            <div class="text-xs font-bold text-sky-800">Peserta Lunas (Free + Bayar)</div>
+            <div class="text-2xl font-extrabold text-sky-900 mt-1">${paidParticipantsCount}</div>
+            <div class="text-[11px] text-sky-700 mt-0.5">Total pendaftar: ${participants.length}</div>
+          </div>
+          <div class="academic-card p-4 border border-amber-200 bg-amber-50/70">
+            <div class="text-xs font-bold text-amber-800">Menunggu Verifikasi</div>
+            <div class="text-2xl font-extrabold text-amber-900 mt-1">${pendingCount}</div>
+            <div class="text-[11px] text-amber-700 mt-0.5">Peserta &amp; Pemakalah</div>
+          </div>
+          <div class="academic-card p-4 border border-rose-200 bg-rose-50/70">
+            <div class="text-xs font-bold text-rose-800">Belum Bayar</div>
+            <div class="text-2xl font-extrabold text-rose-900 mt-1">${unpaidCount}</div>
+            <div class="text-[11px] text-rose-700 mt-0.5">Perlu konfirmasi pembayaran</div>
+          </div>
+        </div>
+
+        <!-- TABEL PESERTA NON-PEMAKALAH -->
+        <div class="academic-card overflow-hidden">
+          <div class="p-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-cms-secondary">Daftar Peserta Non-Pemakalah (${participants.length})</h3>
+              <p class="text-[11px] text-slate-500">50 pendaftar mahasiswa pertama otomatis masuk kuota Free 50. Pendaftar ke-51 dst &amp; Umum dikenakan biaya Rp 50.000.</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-700 font-bold uppercase text-[11px]">
+                <tr>
+                  <th class="px-4 py-3">Kode &amp; Nama</th>
+                  <th class="px-4 py-3">Kategori &amp; Instansi</th>
+                  <th class="px-4 py-3">Status Kuota Free 50</th>
+                  <th class="px-4 py-3">Status Bayar &amp; Bukti</th>
+                  <th class="px-4 py-3 text-right">Verifikasi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${
+                  participants.length
+                    ? participants
+                        .map((p) => {
+                          const isFree = p.is_free_quota === true || String(p.is_free_quota).toLowerCase() === 'true' || p.payment_status === 'lunas_free';
+                          return `
+                            <tr class="hover:bg-slate-50">
+                              <td class="px-4 py-3">
+                                <div class="font-mono text-[11px] text-slate-500">${UiComponents.escapeHtml(p.id)}</div>
+                                <div class="font-bold text-slate-800">${UiComponents.escapeHtml(p.full_name)}</div>
+                                <div class="text-[11px] text-slate-500">${UiComponents.escapeHtml(p.email)} &bull; ${UiComponents.escapeHtml(p.whatsapp)}</div>
+                              </td>
+                              <td class="px-4 py-3">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.category === 'mahasiswa' ? 'bg-blue-50 text-blue-700' : 'bg-purple-50 text-purple-700'}">
+                                  ${UiComponents.escapeHtml(String(p.category || 'mahasiswa').toUpperCase())}
+                                </span>
+                                <div class="text-[11px] text-slate-600 mt-1">${UiComponents.escapeHtml(p.affiliation || '-')}</div>
+                              </td>
+                              <td class="px-4 py-3">
+                                ${
+                                  isFree
+                                    ? `<span class="font-bold text-emerald-700">Masuk Free 50 (#${UiComponents.escapeHtml(String(p.quota_slot || '-'))}/50)</span>`
+                                    : `<span class="font-semibold text-slate-600">Tidak Masuk Free (Rp 50.000)</span>`
+                                }
+                              </td>
+                              <td class="px-4 py-3 space-y-1">
+                                <div>${this.renderPaymentBadge(p.payment_status, p.is_free_quota, p.quota_slot)}</div>
+                                ${
+                                  p.payment_proof_url
+                                    ? `<a href="${UiComponents.escapeHtml(p.payment_proof_url)}" target="_blank" rel="noopener" class="inline-block text-[11px] font-bold text-blue-700 underline">Lihat Bukti</a>`
+                                    : '<span class="text-[11px] text-slate-400">Tidak ada file</span>'
+                                }
+                              </td>
+                              <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                                ${
+                                  !isFree
+                                    ? `<button type="button" data-verify-participant-payment="${UiComponents.escapeHtml(p.id)}" data-payment-status="lunas" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">Lunas</button>
+                                       <button type="button" data-verify-participant-payment="${UiComponents.escapeHtml(p.id)}" data-payment-status="belum_bayar" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold hover:bg-rose-200">Belum</button>`
+                                    : '<span class="text-[11px] text-emerald-700 font-semibold">Otomatis Lunas</span>'
+                                }
+                              </td>
+                            </tr>
+                          `;
+                        })
+                        .join('')
+                    : '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Belum ada pendaftar peserta non-pemakalah.</td></tr>'
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TABEL PEMBAYARAN APC PEMAKALAH -->
+        <div class="academic-card overflow-hidden">
+          <div class="p-4 border-b border-slate-200 bg-slate-50">
+            <h3 class="text-sm font-extrabold text-cms-secondary">Pembayaran APC Pemakalah / Artikel (${submissions.length})</h3>
+            <p class="text-[11px] text-slate-500">Gelombang 1: Rp 175.000 &bull; Gelombang 2: Rp 250.000.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-700 font-bold uppercase text-[11px]">
+                <tr>
+                  <th class="px-4 py-3">Naskah &amp; Penulis</th>
+                  <th class="px-4 py-3">Status Naskah</th>
+                  <th class="px-4 py-3">Status Pembayaran</th>
+                  <th class="px-4 py-3">Bukti Transfer</th>
+                  <th class="px-4 py-3 text-right">Verifikasi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${
+                  submissions.length
+                    ? submissions
+                        .map((s) => `
+                          <tr class="hover:bg-slate-50">
+                            <td class="px-4 py-3 max-w-xs">
+                              <div class="font-mono text-[11px] text-slate-500">${UiComponents.escapeHtml(s.id)}</div>
+                              <div class="font-bold text-slate-800 truncate">${UiComponents.escapeHtml(s.title)}</div>
+                              <div class="text-[11px] text-slate-500">${UiComponents.escapeHtml(s.author_name || 'Penulis')}</div>
+                            </td>
+                            <td class="px-4 py-3">${UiComponents.renderStatusBadge(s.status)}</td>
+                            <td class="px-4 py-3">${this.renderPaymentBadge(s.payment_status || 'belum_bayar')}</td>
+                            <td class="px-4 py-3">
+                              ${
+                                s.payment_proof_url
+                                  ? `<a href="${UiComponents.escapeHtml(s.payment_proof_url)}" target="_blank" rel="noopener" class="text-[11px] font-bold text-blue-700 underline">Lihat Bukti Transfer</a>`
+                                  : '<span class="text-[11px] text-slate-400">Belum diunggah</span>'
+                              }
+                            </td>
+                            <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                              <button type="button" data-verify-submission-payment="${UiComponents.escapeHtml(s.id)}" data-payment-status="lunas" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">Lunas</button>
+                              <button type="button" data-verify-submission-payment="${UiComponents.escapeHtml(s.id)}" data-payment-status="belum_bayar" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold hover:bg-rose-200">Belum</button>
+                            </td>
+                          </tr>
+                        `)
+                        .join('')
+                    : '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Belum ada naskah baru yang disubmit.</td></tr>'
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     `;
   }
