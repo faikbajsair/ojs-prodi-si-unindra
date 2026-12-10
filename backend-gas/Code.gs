@@ -2305,6 +2305,8 @@ function sendTelegramSafe_(htmlMessage) {
  * sekaligus menguji pengiriman email ke pengelola & notifikasi Telegram.
  */
 function testEmailDanTelegram() {
+  // Panggil UrlFetchApp secara langsung agar Apps Script memunculkan popup izin script.external_request
+  UrlFetchApp.fetch('https://api.telegram.org', { muteHttpExceptions: true });
   const managers = getManagerNotificationEmails_();
   MailApp.sendEmail({
     to: SYSTEM_SENDER_EMAIL,
