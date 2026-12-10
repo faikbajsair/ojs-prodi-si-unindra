@@ -369,7 +369,7 @@ function seedLegacyIssuesAndReviewers() {
   });
   const defaultPwd = hashPassword_(deriveTransportPasswordServer_('UnindraSI2026!'));
   const reviewers = [
-    { id: 'USR-REV-001', username: 'rev.harisoetanto', full_name: 'Ir. Dr. Hari Soetanto, M.Kom', affiliation: 'Universitas Budi Luhur', email: 'hari.soetanto@reviewer.semnasristek.id' },
+    { id: 'USR-REV-001', username: 'rev.harisoetanto', full_name: 'Prof. Ir. Dr. Hari Soetanto, M.Kom.', affiliation: 'Universitas Budi Luhur', email: 'hari.soetanto@reviewer.semnasristek.id' },
     { id: 'USR-REV-002', username: 'rev.rusdah', full_name: 'Dr. Rusdah, M.Kom', affiliation: 'Universitas Budi Luhur', email: 'rusdah@reviewer.semnasristek.id' },
     { id: 'USR-REV-003', username: 'rev.achmadsolichin', full_name: 'Dr. Ir. Achmad Solichin, M.T.I', affiliation: 'Universitas Budi Luhur', email: 'achmad.solichin@reviewer.semnasristek.id' },
     { id: 'USR-REV-004', username: 'rev.totoharyanto', full_name: 'Dr. Toto Haryanto, M.Si', affiliation: 'IPB University', email: 'toto.haryanto@reviewer.semnasristek.id' },
