@@ -2367,15 +2367,16 @@ function seedCommitteeEditors() {
   const now = new Date().toISOString();
   const defaultPwd = hashPassword_(deriveTransportPasswordServer_('UnindraSI2026!'));
   const editors = [
-    { id: 'USR-EDT-001', username: 'sekar.ageng', full_name: 'Sekar Ageng Pratiwi, S.T., M.M.S.I.', email: 'sekarageng.p@gmail.com' },
-    { id: 'USR-EDT-002', username: 'asep.sumantri', full_name: 'Asep Sumantri, M.Kom.', email: 'asep.sumantri@unindra.ac.id' },
-    { id: 'USR-EDT-003', username: 'rina.mayanti', full_name: 'Rina Mayanti, S.T., M.M.S.I.', email: 'rinamayanti16@gmail.com' },
-    { id: 'USR-EDT-004', username: 'syifa.afidah', full_name: 'Syifa Afidah Nurul Arifin, M.Pd.', email: 'syifa.afidah@unindra.ac.id' },
-    { id: 'USR-EDT-005', username: 'syukriyansyah', full_name: 'Syukriyansyah, S.Pd., M.Kom.', email: 'syukrieyansyah@gmail.com' },
-    { id: 'USR-EDT-006', username: 'octsa.khairus', full_name: 'Octsa Khairus Praharsyarendra, S.Kom., M.M.', email: 'octsarndr@gmail.com' }
+    { id: 'USR-EDT-001', username: 'sekar.ageng', full_name: 'Sekar Ageng Pratiwi, S.T., M.M.S.I.', email: 'sekarageng.p@gmail.com', alt_email: 'sekar.agengpratiwi@unindra.ac.id' },
+    { id: 'USR-EDT-002', username: 'asep.sumantri', full_name: 'Asep Sumantri, M.Kom.', email: 'asep.sumantri@unindra.ac.id', alt_email: 'asepsumantri@ymail.com' },
+    { id: 'USR-EDT-003', username: 'rina.mayanti', full_name: 'Rina Mayanti, S.T., M.M.S.I.', email: 'rinamayanti16@gmail.com', alt_email: 'rina.mayanti@unindra.ac.id' },
+    { id: 'USR-EDT-004', username: 'syifa.afidah', full_name: 'Syifa Afidah Nurul Arifin, M.Pd.', email: 'syifa.afidah@unindra.ac.id', alt_email: '' },
+    { id: 'USR-EDT-005', username: 'syukriyansyah', full_name: 'Syukriyansyah, S.Pd., M.Kom.', email: 'syukrieyansyah@gmail.com', alt_email: '' },
+    { id: 'USR-EDT-006', username: 'octsa.khairus', full_name: 'Octsa Khairus Praharsyarendra, S.Kom., M.M.', email: 'octsarndr@gmail.com', alt_email: '' }
   ];
 
   let added = 0;
+  let emailed = 0;
   editors.forEach(function (ed) {
     if (!existingMap[ed.username] && !existingMap[ed.email]) {
       appendObjectRow_(sheet, SCHEMA.Users, {
@@ -2392,11 +2393,29 @@ function seedCommitteeEditors() {
       });
       added++;
     }
+
+    const recipients = [ed.email];
+    if (ed.alt_email) recipients.push(ed.alt_email);
+    sendHtmlEmailSafe_(
+      recipients,
+      'Informasi Akun Editor & Reviewer OJS SEMNAS RISTEK 2027',
+      '<p>Yth. <strong>' + escapeHtmlServer_(ed.full_name) + '</strong>,</p>' +
+      '<p>Akun Anda sebagai <strong>Editor &amp; Reviewer</strong> pada sistem OJS <strong>SEMNAS RISTEK 2027 Prodi Sistem Informasi UNINDRA</strong> telah aktif. Berikut detail login Anda:</p>' +
+      '<ul>' +
+      '<li>URL Login: <a href="' + APP_PUBLIC_URL + '/dashboard.html">' + APP_PUBLIC_URL + '/dashboard.html</a></li>' +
+      '<li>Username: <strong>' + escapeHtmlServer_(ed.username) + '</strong></li>' +
+      '<li>Email Terdaftar: <strong>' + escapeHtmlServer_(ed.email) + '</strong></li>' +
+      '<li>Password Awal: <strong>UnindraSI2026!</strong></li>' +
+      '<li>Peran: <strong>Editor + Reviewer</strong></li>' +
+      '</ul>' +
+      '<p>Demi keamanan, silakan segera mengganti password Anda setelah login melalui menu <strong>Profil &amp; Keamanan</strong>.</p>'
+    );
+    emailed++;
   });
 
-  appendLog_('SYSTEM', 'SEED_COMMITTEE_EDITORS', 'Menambahkan ' + added + ' akun Editor+Reviewer panitia.');
-  Logger.log('seedCommitteeEditors() selesai. Akun ditambahkan: ' + added);
-  return { success: true, added: added };
+  appendLog_('SYSTEM', 'SEED_COMMITTEE_EDITORS', 'Menambahkan ' + added + ' akun Editor+Reviewer dan mengirim ' + emailed + ' email info login.');
+  Logger.log('seedCommitteeEditors() selesai. Akun ditambahkan: ' + added + ', Email terkirim: ' + emailed);
+  return { success: true, added: added, emailed: emailed };
 }
 
 function generateId_(prefix) {
