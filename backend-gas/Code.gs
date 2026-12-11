@@ -2057,7 +2057,7 @@ function handleUploadFile_(token, payload) {
 }
 
 function getOrCreateDriveStorageFolder_(subFolderName) {
-  const allowedSub = ['manuscripts', 'published_pdfs', 'plagiarism_reports', 'reviews', 'cms_assets'];
+  const allowedSub = ['manuscripts', 'published_pdfs', 'plagiarism_reports', 'reviews', 'cms_assets', 'payment_proofs'];
   const targetSub = allowedSub.indexOf(subFolderName) !== -1 ? subFolderName : 'manuscripts';
 
   // 1. Coba gunakan folder ID spesifik jika akun eksekutor memiliki akses tulis
@@ -2320,6 +2320,19 @@ function testEmailDanTelegram() {
   });
   sendTelegramSafe_('🔔 <b>TES NOTIFIKASI OJS SEMNAS RISTEK 2027</b>\nKoneksi Google Apps Script &amp; Bot Telegram sudah aktif!');
   Logger.log('Tes email terkirim ke ' + SYSTEM_SENDER_EMAIL + '. Pengelola: ' + managers.join(', '));
+}
+
+/**
+ * Jalankan fungsi ini dari Apps Script Editor untuk memicu izin penuh Google Drive (DriveApp)
+ * dan memastikan folder OJS_SI_UNINDRA_STORAGE bisa ditulis oleh script.
+ */
+function testIzinDrive() {
+  const folder = getOrCreateDriveStorageFolder_('manuscripts');
+  const testFile = folder.createFile('__test_izin_drive__.txt', 'OK', MimeType.PLAIN_TEXT);
+  testFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  testFile.setTrashed(true);
+  getOrCreateDriveStorageFolder_('payment_proofs');
+  Logger.log('Izin DriveApp penuh AKTIF! Folder target: ' + folder.getName() + ' (ID: ' + folder.getId() + ')');
 }
 
 function generateId_(prefix) {
