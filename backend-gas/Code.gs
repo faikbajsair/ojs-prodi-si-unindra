@@ -2350,6 +2350,55 @@ function testIzinDrive() {
   Logger.log('Izin DriveApp penuh AKTIF! Folder upload: ' + folder.getName() + ' (ID: ' + folder.getId() + ')');
 }
 
+/**
+ * Jalankan fungsi ini dari Apps Script Editor untuk membuat 6 akun Panitia/Editor+Reviewer.
+ * Role 'editor' otomatis memiliki hak akses Editor sekaligus Reviewer di sistem OJS.
+ */
+function seedCommitteeEditors() {
+  ensureSecuritySecrets_();
+  const sheet = getSheet_(SHEETS.USERS);
+  const existingUsers = sheetToObjects_(sheet);
+  const existingMap = {};
+  existingUsers.forEach(function (u) {
+    existingMap[String(u.username || '').toLowerCase()] = true;
+    existingMap[String(u.email || '').toLowerCase()] = true;
+  });
+
+  const now = new Date().toISOString();
+  const defaultPwd = hashPassword_(deriveTransportPasswordServer_('UnindraSI2026!'));
+  const editors = [
+    { id: 'USR-EDT-001', username: 'sekar.ageng', full_name: 'Sekar Ageng Pratiwi, S.T., M.M.S.I.', email: 'sekarageng.p@gmail.com' },
+    { id: 'USR-EDT-002', username: 'asep.sumantri', full_name: 'Asep Sumantri, M.Kom.', email: 'asep.sumantri@unindra.ac.id' },
+    { id: 'USR-EDT-003', username: 'rina.mayanti', full_name: 'Rina Mayanti, S.T., M.M.S.I.', email: 'rinamayanti16@gmail.com' },
+    { id: 'USR-EDT-004', username: 'syifa.afidah', full_name: 'Syifa Afidah Nurul Arifin, M.Pd.', email: 'syifa.afidah@unindra.ac.id' },
+    { id: 'USR-EDT-005', username: 'syukriyansyah', full_name: 'Syukriyansyah, S.Pd., M.Kom.', email: 'syukrieyansyah@gmail.com' },
+    { id: 'USR-EDT-006', username: 'octsa.khairus', full_name: 'Octsa Khairus Praharsyarendra, S.Kom., M.M.', email: 'octsarndr@gmail.com' }
+  ];
+
+  let added = 0;
+  editors.forEach(function (ed) {
+    if (!existingMap[ed.username] && !existingMap[ed.email]) {
+      appendObjectRow_(sheet, SCHEMA.Users, {
+        id: ed.id,
+        username: ed.username,
+        password_hash: defaultPwd,
+        full_name: ed.full_name,
+        email: ed.email,
+        affiliation: 'Program Studi Sistem Informasi - UNINDRA',
+        role: 'editor',
+        nidn_or_orcid: '',
+        status: 'active',
+        created_at: now
+      });
+      added++;
+    }
+  });
+
+  appendLog_('SYSTEM', 'SEED_COMMITTEE_EDITORS', 'Menambahkan ' + added + ' akun Editor+Reviewer panitia.');
+  Logger.log('seedCommitteeEditors() selesai. Akun ditambahkan: ' + added);
+  return { success: true, added: added };
+}
+
 function generateId_(prefix) {
   const ts = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss');
   const rand = Math.floor(1000 + Math.random() * 9000);
