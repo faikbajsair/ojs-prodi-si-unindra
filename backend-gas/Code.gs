@@ -2060,13 +2060,17 @@ function getOrCreateDriveStorageFolder_(subFolderName) {
   const allowedSub = ['manuscripts', 'published_pdfs', 'plagiarism_reports', 'reviews', 'cms_assets', 'payment_proofs'];
   const targetSub = allowedSub.indexOf(subFolderName) !== -1 ? subFolderName : 'manuscripts';
 
-  // 1. Coba gunakan folder ID spesifik jika akun eksekutor memiliki akses tulis
+  // 1. Coba gunakan folder ID spesifik hanya jika akun eksekutor memiliki akses OWNER / EDIT
   if (typeof DRIVE_ROOT_FOLDER_ID !== 'undefined' && DRIVE_ROOT_FOLDER_ID) {
     try {
       const boundFolder = DriveApp.getFolderById(DRIVE_ROOT_FOLDER_ID);
-      const subIter = boundFolder.getFoldersByName(targetSub);
-      if (subIter.hasNext()) return subIter.next();
-      return boundFolder.createFolder(targetSub);
+      const me = Session.getEffectiveUser().getEmail();
+      const access = me ? boundFolder.getAccess(me) : DriveApp.Permission.NONE;
+      if (access === DriveApp.Permission.OWNER || access === DriveApp.Permission.EDIT) {
+        const subIter = boundFolder.getFoldersByName(targetSub);
+        if (subIter.hasNext()) return subIter.next();
+        return boundFolder.createFolder(targetSub);
+      }
     } catch (e) {
       // Fallback ke My Drive pemilik script jika folder ID hanya Viewer / akses ditolak
     }
@@ -2327,12 +2331,23 @@ function testEmailDanTelegram() {
  * dan memastikan folder OJS_SI_UNINDRA_STORAGE bisa ditulis oleh script.
  */
 function testIzinDrive() {
+  const me = Session.getEffectiveUser().getEmail();
+  Logger.log('Akun eksekutor: ' + me);
+  try {
+    const bound = DriveApp.getFolderById(DRIVE_ROOT_FOLDER_ID);
+    const owner = bound.getOwner() ? bound.getOwner().getEmail() : 'unknown';
+    const access = me ? bound.getAccess(me) : 'unknown';
+    Logger.log('Folder target ID ' + DRIVE_ROOT_FOLDER_ID + ' -> Owner: ' + owner + ', Akses Anda: ' + access);
+  } catch (e) {
+    Logger.log('Info cek bound folder: ' + e);
+  }
+
   const folder = getOrCreateDriveStorageFolder_('manuscripts');
   const testFile = folder.createFile('__test_izin_drive__.txt', 'OK', MimeType.PLAIN_TEXT);
   testFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   testFile.setTrashed(true);
   getOrCreateDriveStorageFolder_('payment_proofs');
-  Logger.log('Izin DriveApp penuh AKTIF! Folder target: ' + folder.getName() + ' (ID: ' + folder.getId() + ')');
+  Logger.log('Izin DriveApp penuh AKTIF! Folder upload: ' + folder.getName() + ' (ID: ' + folder.getId() + ')');
 }
 
 function generateId_(prefix) {
