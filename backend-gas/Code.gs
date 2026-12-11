@@ -2418,6 +2418,80 @@ function seedCommitteeEditors() {
   return { success: true, added: added, emailed: emailed };
 }
 
+/**
+ * Jalankan fungsi ini dari Apps Script Editor untuk membuat 12 akun Editor kelas paralel
+ * dan langsung mengirim email kredensial login ke masing-masing email terdaftar.
+ */
+function seedParallelEditors() {
+  ensureSecuritySecrets_();
+  const sheet = getSheet_(SHEETS.USERS);
+  const existingUsers = sheetToObjects_(sheet);
+  const existingMap = {};
+  existingUsers.forEach(function (u) {
+    existingMap[String(u.username || '').toLowerCase()] = true;
+    existingMap[String(u.email || '').toLowerCase()] = true;
+  });
+
+  const now = new Date().toISOString();
+  const defaultPwd = hashPassword_(deriveTransportPasswordServer_('UnindraSI2026!'));
+  const editors = [
+    { id: 'USR-EDT-101', username: 'esa.nur', full_name: 'Esa Nur Aziiz, M.Kom.', email: 'esanur.unindra@gmail.com', sendMail: true },
+    { id: 'USR-EDT-102', username: 'muhammad.aziz', full_name: 'Muhammad Aziz Mutaqqin, M.Pd.', email: 'kontak.aziz@gmail.com', sendMail: true },
+    { id: 'USR-EDT-103', username: 'deni.si', full_name: 'Deni, S.Pd., M.M.', email: 'dheni7229@gmail.com', sendMail: true },
+    { id: 'USR-EDT-104', username: 'hana.cintia', full_name: 'Hana Cintia Ayu R, M.Pd.', email: 'radita.hanna@gmail.com', sendMail: true },
+    { id: 'USR-EDT-105', username: 'ahmad.taufik', full_name: 'Ahmad Taufik, M.Kom.', email: 'ahmadtaufik0998@gmail.com', sendMail: true },
+    { id: 'USR-EDT-106', username: 'istiqomah.sumadikarta', full_name: 'Istiqomah Sumadikarta, M.Kom.', email: 'istiqomah.sumadikarta@unindra.ac.id', sendMail: false },
+    { id: 'USR-EDT-107', username: 'utari.sekar', full_name: 'Utari Sekar Putri, M.Kom.', email: 'utarisekarputri98@gmail.com', sendMail: true },
+    { id: 'USR-EDT-108', username: 'syam.gunawan', full_name: 'Syam Gunawan, M.Kom.', email: 'syam.gun@gmail.com', sendMail: true },
+    { id: 'USR-EDT-109', username: 'dieni.mulyasari', full_name: 'Dieni Mulyasari, S.T., M.M.', email: 'mulyasari.dieni@gmail.com', sendMail: true },
+    { id: 'USR-EDT-110', username: 'aprilianti.putri', full_name: 'Aprilianti Putri, M.Kom.', email: 'tjokroaprilianti@gmail.com', sendMail: true },
+    { id: 'USR-EDT-111', username: 'dery.satya', full_name: 'Dery Satya Pramdhana, M.Kom.', email: 'derysatya@gmail.com', sendMail: true },
+    { id: 'USR-EDT-112', username: 'niken.harsanti', full_name: 'Niken Harsanti, M.Kom.', email: 'tazkianiken@gmail.com', sendMail: true }
+  ];
+
+  let added = 0;
+  let emailed = 0;
+  editors.forEach(function (ed) {
+    if (!existingMap[ed.username] && !existingMap[ed.email]) {
+      appendObjectRow_(sheet, SCHEMA.Users, {
+        id: ed.id,
+        username: ed.username,
+        password_hash: defaultPwd,
+        full_name: ed.full_name,
+        email: ed.email,
+        affiliation: 'Program Studi Sistem Informasi - UNINDRA',
+        role: 'editor',
+        nidn_or_orcid: '',
+        status: 'active',
+        created_at: now
+      });
+      added++;
+    }
+
+    if (ed.sendMail) {
+      sendHtmlEmailSafe_(
+        ed.email,
+        'Informasi Akun Editor OJS SEMNAS RISTEK 2027',
+        '<p>Yth. <strong>' + escapeHtmlServer_(ed.full_name) + '</strong>,</p>' +
+        '<p>Akun Anda sebagai <strong>Editor</strong> pada sistem OJS <strong>SEMNAS RISTEK 2027 Prodi Sistem Informasi UNINDRA</strong> telah aktif. Berikut detail login Anda:</p>' +
+        '<ul>' +
+        '<li>URL Login: <a href="' + APP_PUBLIC_URL + '/dashboard.html">' + APP_PUBLIC_URL + '/dashboard.html</a></li>' +
+        '<li>Username: <strong>' + escapeHtmlServer_(ed.username) + '</strong></li>' +
+        '<li>Email Terdaftar: <strong>' + escapeHtmlServer_(ed.email) + '</strong></li>' +
+        '<li>Password Awal: <strong>UnindraSI2026!</strong></li>' +
+        '<li>Peran: <strong>Editor</strong></li>' +
+        '</ul>' +
+        '<p>Demi keamanan, silakan segera mengganti password Anda setelah login melalui menu <strong>Profil &amp; Keamanan</strong>.</p>'
+      );
+      emailed++;
+    }
+  });
+
+  appendLog_('SYSTEM', 'SEED_PARALLEL_EDITORS', 'Menambahkan ' + added + ' akun Editor dan mengirim ' + emailed + ' email info login.');
+  Logger.log('seedParallelEditors() selesai. Akun ditambahkan: ' + added + ', Email terkirim: ' + emailed);
+  return { success: true, added: added, emailed: emailed };
+}
+
 function generateId_(prefix) {
   const ts = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss');
   const rand = Math.floor(1000 + Math.random() * 9000);
