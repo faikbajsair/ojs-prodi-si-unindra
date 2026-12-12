@@ -1,4 +1,4 @@
-import { ROLE_LABELS, SUBMISSION_STATUS, REVIEW_RECOMMENDATIONS, ADMIN_ROLES, EDITORIAL_ROLES, ACTIVITY_ACTION_META } from '../config.js';
+import { ROLE_LABELS, SUBMISSION_STATUS, REVIEW_RECOMMENDATIONS, ADMIN_ROLES, COORDINATOR_ROLES, EDITORIAL_ROLES, ACTIVITY_ACTION_META } from '../config.js';
 import { UiComponents } from './UiComponents.js';
 
 /**
@@ -201,25 +201,25 @@ export class DashboardView {
 
     const steps = isEditorial
       ? [
-          ['1. Penulis Submit Naskah', 'Penulis mendaftar & mengirim naskah (.docx/.pdf) lewat Wizard 3 Langkah. Status awal: Submitted.', 'bg-sky-50 border-sky-200 text-sky-900', ''],
-          ['2. Cek Template & Plagiasi', 'Buka menu "Manajemen Naskah", periksa kesesuaian template & input skor plagiasi (batas ≤ 20%).', 'bg-amber-50 border-amber-200 text-amber-900', 'editorial-submissions'],
-          ['3. Tugaskan Reviewer', 'Pada naskah masuk, klik "Tugaskan Reviewer" lalu pilih Dosen/Reviewer. Status otomatis menjadi Under Review.', 'bg-indigo-50 border-indigo-200 text-indigo-900', 'editorial-submissions'],
-          ['4. Pantau Review & Revisi', 'Reviewer menilai secara Double-Blind. Jika perlu perbaikan, ubah status ke Revision Required agar Penulis unggah revisi.', 'bg-orange-50 border-orange-200 text-orange-900', 'editorial-submissions'],
-          ['5. Putuskan Accepted (LoA)', 'Setelah layak, ubah status menjadi Accepted. Penulis langsung dapat mengunduh LoA resmi (PDF) dari dashboard.', 'bg-emerald-50 border-emerald-200 text-emerald-900', 'editorial-submissions'],
-          ['6. Terbitkan ke Issue (Publish)', 'Buat/siapkan edisi di menu "Volume & Nomor (Issues)", lalu pilih Published pada naskah & unggah PDF final.', 'bg-teal-50 border-teal-200 text-teal-900', 'editorial-issues']
+          ['1. Pemakalah Submit Makalah', 'Pemakalah mendaftar & mengirim naskah (.docx/.pdf) lewat Wizard 3 Langkah. Status awal: Submitted.', 'bg-sky-50 border-sky-200 text-sky-900', ''],
+          ['2. Koordinator Editor Cek Turnitin (≤ 30%)', 'Bu Syifa & Pak Syukri menerima notifikasi pertama, memeriksa template & Turnitin (≤ 30%), lalu memberi info Revision / Rejected / Accepted.', 'bg-amber-50 border-amber-200 text-amber-900', 'editorial-submissions'],
+          ['3. Pembayaran Pemakalah & Verifikasi', 'Jika Accepted, Pemakalah transfer ke Bank Mandiri 1290004012353 (a.n. Dwi Marlina) & unggah bukti. Bendahara (Bu Dwi) verifikasi Lunas.', 'bg-indigo-50 border-indigo-200 text-indigo-900', 'admin-payments'],
+          ['4. Koordinator Pilih Editor → Editor Review', 'Setelah bayar diterima, Koordinator Editor memilih Editor (+ Editor). Editor me-review & memberi komentar revisi/minor ke Pemakalah.', 'bg-violet-50 border-violet-200 text-violet-900', 'editorial-submissions'],
+          ['5. Editor Undang Reviewer', 'Editor mengundang Reviewer (+ Reviewer) sesuai bidang ilmu untuk menelaah substansi, metodologi, & memberi rekomendasi.', 'bg-orange-50 border-orange-200 text-orange-900', 'editorial-submissions'],
+          ['6. Finalisasi, LoA, Publish & Sertifikat', 'Setelah revisi selesai/Accepted, Editor konfirmasi ke Pemakalah, Bu Rina kirim LoA, Pak Asep + Pak Octsa Publish ke Vol. 11, Pak Sopian kirim Sertifikat.', 'bg-emerald-50 border-emerald-200 text-emerald-900', 'editorial-issues']
         ]
       : isReviewer
       ? [
-          ['1. Penulis Submit & Editor Menugaskan', 'Penulis mengirim naskah → Kaprodi/Sekprodi/Editor memeriksa & menugaskan naskah tersebut kepada Anda.', 'bg-sky-50 border-sky-200 text-sky-900', ''],
+          ['1. Undangan dari Editor', 'Editor mengundang Anda untuk menelaah naskah secara Double-Blind sesuai bidang keahlian.', 'bg-sky-50 border-sky-200 text-sky-900', ''],
           ['2. Buka Menu "Tugas Review (Double-Blind)"', 'Klik menu "Tugas Review (Double-Blind)" di sidebar kiri. Naskah tampil tanpa identitas penulis (anonim).', 'bg-amber-50 border-amber-200 text-amber-900', 'reviewer-queue'],
-          ['3. Unduh Naskah & Isi Penilaian', 'Unduh file naskah, pilih rekomendasi (Accept / Minor / Major / Reject), lalu isi catatan untuk Penulis & Editor.', 'bg-indigo-50 border-indigo-200 text-indigo-900', 'reviewer-queue'],
-          ['4. Kirim Review & Unduh E-Sertifikat', 'Setelah klik "Kirim Hasil Review", tombol "Unduh E-Sertifikat Reviewer (PDF)" langsung aktif otomatis!', 'bg-emerald-50 border-emerald-200 text-emerald-900', 'reviewer-queue']
+          ['3. Telaah Substansi & Isi Rekomendasi', 'Periksa substansi, metodologi, kebaruan & referensi, lalu berikan komentar dan rekomendasi (Diterima / Revisi / Ditolak) kepada Editor.', 'bg-indigo-50 border-indigo-200 text-indigo-900', 'reviewer-queue'],
+          ['4. Kirim Hasil Review & E-Sertifikat', 'Hasil review diteruskan kembali ke Editor, dan tombol "Unduh E-Sertifikat Reviewer (PDF)" langsung aktif otomatis!', 'bg-emerald-50 border-emerald-200 text-emerald-900', 'reviewer-queue']
         ]
       : [
-          ['1. Submit Naskah', 'Gunakan Wizard 3 langkah di menu "Submit Naskah Baru" dengan template resmi.', 'bg-cms-primary-soft border-cms-primary-soft text-cms-secondary', 'author-submit'],
-          ['2. Seleksi & Review Double-Blind', 'Editor memeriksa plagiasi (≤ 20%) & menugaskan Reviewer. Pantau progres di "Naskah Saya & LoA".', 'bg-slate-50 border-slate-200 text-slate-800', 'author-submissions'],
-          ['3. Unggah Revisi (Jika Diminta)', 'Jika status Revision Required, baca catatan reviewer lalu unggah file revisi di kartu naskah Anda.', 'bg-orange-50 border-orange-200 text-orange-900', 'author-submissions'],
-          ['4. Unduh LoA Otomatis & Terbit', 'Begitu status Accepted, tombol PDF LoA resmi langsung muncul sebelum artikel diterbitkan ke Prosiding.', 'bg-amber-50 border-amber-200 text-amber-900', 'author-submissions']
+          ['1. Submit Makalah', 'Gunakan Wizard 3 langkah di menu "Submit Naskah Baru" sesuai template resmi.', 'bg-cms-primary-soft border-cms-primary-soft text-cms-secondary', 'author-submit'],
+          ['2. Cek Turnitin (≤ 30%) & Bayar APC', 'Koordinator Editor memeriksa template & Turnitin (≤ 30%). Jika Accepted, unggah bukti bayar APC di "Naskah Saya & LoA".', 'bg-slate-50 border-slate-200 text-slate-800', 'author-submissions'],
+          ['3. Review Editor & Reviewer (Revisi)', 'Setelah pembayaran diverifikasi, Editor & Reviewer memeriksa naskah. Jika ada catatan revisi/minor, unggah file revisi di kartu naskah.', 'bg-orange-50 border-orange-200 text-orange-900', 'author-submissions'],
+          ['4. LoA Resmi, Publish & E-Sertifikat', 'Setelah dinyatakan selesai/Accepted, unduh LoA PDF otomatis sebelum artikel diterbitkan ke Prosiding SEMNAS RISTEK 2027.', 'bg-amber-50 border-amber-200 text-amber-900', 'author-submissions']
         ];
 
     if (isGrid) {
@@ -552,13 +552,14 @@ export class DashboardView {
     const subs = this.sortEditorialSubmissions(data.submissions || []);
     const activeSubs = subs.filter((s) => !String(s.id || '').startsWith('LEG-'));
     const initialSubs = activeSubs.length ? activeSubs : subs;
+    const isCoordinator = COORDINATOR_ROLES.includes(data.user?.role);
 
     return `
       <div class="space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-xl font-extrabold text-cms-secondary">Manajemen Naskah Editorial</h2>
-            <p class="text-xs text-slate-500">Cek skor plagiasi, tugaskan Reviewer/Dosen, ubah status (Accepted -> LoA), dan terbitkan ke Volume/Issue.</p>
+            <h2 class="text-xl font-extrabold text-cms-secondary">Manajemen Naskah, Editor &amp; Reviewer</h2>
+            <p class="text-xs text-slate-500">Cek Turnitin (&le; 30%), verifikasi bayar, pilih Editor (Koordinator Editor), undang Reviewer, &amp; terbitkan ke Volume/Issue.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input
@@ -582,15 +583,15 @@ export class DashboardView {
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px]">
-                  <th class="py-3.5 px-4">Naskah & Penulis</th>
-                  <th class="py-3.5 px-3">Plagiasi</th>
-                  <th class="py-3.5 px-3">Reviewer & Hasil</th>
-                  <th class="py-3.5 px-3">Status</th>
+                  <th class="py-3.5 px-4">Naskah &amp; Penulis</th>
+                  <th class="py-3.5 px-3">Turnitin</th>
+                  <th class="py-3.5 px-3">Editor &amp; Reviewer</th>
+                  <th class="py-3.5 px-3">Status &amp; Bayar</th>
                   <th class="py-3.5 px-4 text-right">Aksi Editorial</th>
                 </tr>
               </thead>
               <tbody id="editorial-table-body" class="divide-y divide-slate-100">
-                ${this.renderEditorialRows(initialSubs)}
+                ${this.renderEditorialRows(initialSubs, isCoordinator)}
               </tbody>
             </table>
           </div>
@@ -599,7 +600,7 @@ export class DashboardView {
     `;
   }
 
-  static renderEditorialRows(subs) {
+  static renderEditorialRows(subs, isCoordinator = false) {
     if (!subs.length) {
       return `<tr><td colspan="5" class="py-8 text-center text-slate-500">Tidak ada naskah pada filter ini.</td></tr>`;
     }
@@ -626,19 +627,29 @@ export class DashboardView {
             <td class="py-3.5 px-3 whitespace-nowrap">
               ${
                 s.plagiarism_score
-                  ? `<span class="px-2 py-1 rounded-lg font-bold ${Number(s.plagiarism_score) <= 20 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${UiComponents.escapeHtml(s.plagiarism_score)}%</span>`
+                  ? `<span class="px-2 py-1 rounded-lg font-bold ${Number(s.plagiarism_score) <= 30 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${UiComponents.escapeHtml(s.plagiarism_score)}%</span>`
                   : '<span class="text-slate-400">Belum dicek</span>'
               }
             </td>
-            <td class="py-3.5 px-3 min-w-[180px]">
-              ${revList || '<span class="text-slate-400">Belum ada reviewer</span>'}
+            <td class="py-3.5 px-3 min-w-[200px] space-y-1">
+              <div class="text-[11px] text-slate-700">
+                <span class="font-semibold text-slate-500">Editor:</span>
+                <span class="font-bold text-cms-secondary">${UiComponents.escapeHtml(s.assigned_editor_name || 'Belum dipilih')}</span>
+              </div>
+              <div>${revList || '<span class="text-slate-400">Belum ada reviewer</span>'}</div>
             </td>
-            <td class="py-3.5 px-3 whitespace-nowrap">
-              ${UiComponents.renderStatusBadge(s.status)}
+            <td class="py-3.5 px-3 whitespace-nowrap space-y-1">
+              <div>${UiComponents.renderStatusBadge(s.status)}</div>
+              ${!String(s.id || '').startsWith('LEG-') ? `<div>${this.renderPaymentBadge(s.payment_status || 'belum_bayar')}</div>` : ''}
             </td>
-            <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
-              <button type="button" data-open-editorial-manage="${UiComponents.escapeHtml(s.id)}" class="px-3 py-1.5 rounded-lg font-bold btn-primary-cms">Kelola</button>
-              <button type="button" data-open-assign-reviewer="${UiComponents.escapeHtml(s.id)}" class="px-3 py-1.5 rounded-lg font-bold border border-cms-secondary text-cms-secondary hover:bg-cms-primary-soft">+ Reviewer</button>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
+              <button type="button" data-open-editorial-manage="${UiComponents.escapeHtml(s.id)}" class="px-2.5 py-1.5 rounded-lg font-bold btn-primary-cms">Kelola</button>
+              ${
+                isCoordinator
+                  ? `<button type="button" data-open-assign-editor="${UiComponents.escapeHtml(s.id)}" class="px-2.5 py-1.5 rounded-lg font-bold border border-indigo-400 text-indigo-700 hover:bg-indigo-50">+ Editor</button>`
+                  : ''
+              }
+              <button type="button" data-open-assign-reviewer="${UiComponents.escapeHtml(s.id)}" class="px-2.5 py-1.5 rounded-lg font-bold border border-cms-secondary text-cms-secondary hover:bg-cms-primary-soft">+ Reviewer</button>
               ${
                 ['accepted', 'published'].includes(s.status)
                   ? `<button type="button" data-download-loa="${UiComponents.escapeHtml(s.id)}" class="px-3 py-1.5 rounded-lg font-bold btn-accent-cms">LoA</button>`

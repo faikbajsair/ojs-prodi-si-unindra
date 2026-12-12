@@ -98,7 +98,14 @@ export class JournalModel {
     });
   }
 
-  // --- Reviews ---
+  // --- Reviews & Editor Assignment ---
+  static async assignEditor(submissionId, editorId) {
+    return ApiService.post('assignEditor', {
+      submission_id: submissionId,
+      editor_id: editorId
+    });
+  }
+
   static async assignReviewer(submissionId, reviewerId) {
     return ApiService.post('assignReviewer', {
       submission_id: submissionId,

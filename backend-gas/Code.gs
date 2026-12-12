@@ -72,7 +72,9 @@ const SCHEMA = {
     'created_at',
     'updated_at',
     'payment_status',
-    'payment_proof_url'
+    'payment_proof_url',
+    'assigned_editor_id',
+    'editor_notes'
   ],
   Reviews: [
     'id',
@@ -125,7 +127,8 @@ const DEFAULT_CMS_CONFIG = {
 };
 
 const ADMIN_ROLES = ['superadmin', 'kaprodi', 'sekprodi'];
-const EDITORIAL_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'editor'];
+const COORDINATOR_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'managing_editor'];
+const EDITORIAL_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'managing_editor', 'editor'];
 
 const DRIVE_ROOT_FOLDER_NAME = 'OJS_SI_UNINDRA_STORAGE';
 const DRIVE_ROOT_FOLDER_ID = '1caXwS_g_Lw1t9s_qdszn8jk_MGcbspAK';
@@ -533,6 +536,9 @@ function doPost(e) {
         return jsonResponse_(handleUpdateParticipantPayment_(token, payload));
 
       // --- REVIEWS (EDITORIAL & REVIEWER) ---
+      case 'assignEditor':
+        return jsonResponse_(handleAssignEditor_(token, payload));
+
       case 'assignReviewer':
         return jsonResponse_(handleAssignReviewer_(token, payload));
 
@@ -1225,6 +1231,7 @@ function handleGetDashboardData_(token) {
   const allLogs = sheetToObjects_(getSheet_(SHEETS.LOGS));
 
   const isEditorial = EDITORIAL_ROLES.indexOf(currentUser.role) !== -1;
+  const isCoordinator = COORDINATOR_ROLES.indexOf(currentUser.role) !== -1;
   const isAdmin = ADMIN_ROLES.indexOf(currentUser.role) !== -1;
 
   // Enrich submissions
@@ -1232,6 +1239,7 @@ function handleGetDashboardData_(token) {
   if (isEditorial) {
     submissions = allSubmissions.map(function (s) {
       const author = userMap[s.author_id] || {};
+      const assignedEd = s.assigned_editor_id ? (userMap[s.assigned_editor_id] || {}) : {};
       const subReviews = allReviews
         .filter(function (r) { return r.submission_id === s.id; })
         .map(function (r) {
@@ -1242,6 +1250,7 @@ function handleGetDashboardData_(token) {
         author_name: author.full_name || 'Penulis',
         author_email: author.email || '',
         author_affiliation: author.affiliation || '',
+        assigned_editor_name: assignedEd.full_name || '',
         reviews: subReviews
       });
     });
@@ -1304,7 +1313,13 @@ function handleGetDashboardData_(token) {
   // Daftar reviewer untuk dropdown penugasan
   const reviewers = isEditorial
     ? allUsers.filter(function (u) {
-        return u.status === 'active' && ['reviewer', 'editor', 'kaprodi', 'sekprodi'].indexOf(u.role) !== -1;
+        return u.status === 'active' && ['reviewer', 'editor', 'managing_editor', 'kaprodi', 'sekprodi'].indexOf(u.role) !== -1;
+      })
+    : [];
+
+  const editors = isCoordinator
+    ? allUsers.filter(function (u) {
+        return u.status === 'active' && ['editor', 'managing_editor', 'kaprodi', 'sekprodi'].indexOf(u.role) !== -1;
       })
     : [];
 
@@ -1337,6 +1352,7 @@ function handleGetDashboardData_(token) {
       submissions: submissions,
       reviews: myReviews,
       reviewers: reviewers,
+      editors: editors,
       participants: allParticipants,
       participantQuota: participantQuota,
       users: isAdmin ? allUsers : [],
@@ -1378,7 +1394,9 @@ function handleCreateSubmission_(token, payload) {
     created_at: now,
     updated_at: now,
     payment_status: 'belum_bayar',
-    payment_proof_url: ''
+    payment_proof_url: '',
+    assigned_editor_id: '',
+    editor_notes: ''
   };
 
   appendObjectRow_(getSheet_(SHEETS.SUBMISSIONS), SCHEMA.Submissions, submission);
@@ -1393,14 +1411,15 @@ function handleCreateSubmission_(token, payload) {
     '<p>Pantau progres review dan unggah bukti pembayaran melalui <a href="' + APP_PUBLIC_URL + '/dashboard.html#author-submissions">Dashboard Penulis</a>.</p>'
   );
   sendHtmlEmailSafe_(
-    getManagerNotificationEmails_(),
-    'Naskah Baru Masuk: ' + submission.id + ' - ' + title,
+    getCoordinatorNotificationEmails_(),
+    'Naskah Baru Masuk (Cek Template & Turnitin <=30%): ' + submission.id,
+    '<p>Yth. <strong>Koordinator Editor (Bu Syifa &amp; Pak Syukri)</strong>,</p>' +
     '<p>Ada pemakalah baru yang mengunggah makalah di OJS SEMNAS RISTEK 2027:</p>' +
     '<ul><li>ID: <strong>' + escapeHtmlServer_(submission.id) + '</strong></li>' +
     '<li>Judul: <strong>' + escapeHtmlServer_(title) + '</strong></li>' +
     '<li>Penulis: <strong>' + escapeHtmlServer_(user.full_name) + '</strong> (' + escapeHtmlServer_(user.email) + ')</li>' +
     (fileUrl ? '<li>File Naskah: <a href="' + fileUrl + '">Buka di Google Drive</a></li>' : '') + '</ul>' +
-    '<p>Silakan lakukan <em>Desk Eval</em> &amp; penugasan Reviewer di <a href="' + APP_PUBLIC_URL + '/dashboard.html#editorial-submissions">Dashboard Editorial</a>.</p>'
+    '<p>Mohon periksa kesesuaian template &amp; Turnitin (&le; 30%), lalu tentukan status (<strong>Revision</strong>, <strong>Rejected</strong>, atau <strong>Accepted</strong>) di <a href="' + APP_PUBLIC_URL + '/dashboard.html#editorial-submissions">Dashboard Editorial</a>.</p>'
   );
   sendTelegramSafe_(
     '📄 <b>NASKAH BARU MASUK (SUBMIT)</b>\nID: <code>' + escapeTelegram_(submission.id) + '</code>\nJudul: <b>' + escapeTelegram_(title) + '</b>\nPenulis: ' + escapeTelegram_(user.full_name) + ' (' + escapeTelegram_(user.affiliation || '-') + ')\n🔗 ' + APP_PUBLIC_URL + '/dashboard.html#editorial-submissions'
@@ -1465,6 +1484,7 @@ function handleUpdateSubmission_(token, payload) {
     file_published_pdf_url: payload.file_published_pdf_url !== undefined ? String(payload.file_published_pdf_url) : found.obj.file_published_pdf_url,
     doi: payload.doi !== undefined ? String(payload.doi) : found.obj.doi,
     pages: payload.pages !== undefined ? String(payload.pages) : found.obj.pages,
+    editor_notes: payload.editor_notes !== undefined ? String(payload.editor_notes) : (found.obj.editor_notes || ''),
     updated_at: new Date().toISOString()
   });
 
@@ -1476,16 +1496,20 @@ function handleUpdateSubmission_(token, payload) {
   updateObjectRow_(sheet, SCHEMA.Submissions, found.rowIndex, updated);
   appendLog_(user.id, 'UPDATE_SUBMISSION', 'Update naskah ' + subId + ' -> status: ' + updated.status);
 
-  if (found.obj.status !== updated.status && ['revision_required', 'accepted', 'published', 'rejected'].indexOf(updated.status) !== -1) {
+  const notesChanged = payload.editor_notes !== undefined && String(payload.editor_notes).trim() !== String(found.obj.editor_notes || '').trim();
+  if ((found.obj.status !== updated.status && ['revision_required', 'accepted', 'published', 'rejected'].indexOf(updated.status) !== -1) || notesChanged) {
     const authorUser = findUserById_(updated.author_id);
     if (authorUser && authorUser.email) {
       let decisionNote = '<p>Status naskah <strong>' + escapeHtmlServer_(updated.title) + '</strong> (' + escapeHtmlServer_(subId) + ') diperbarui menjadi <strong>' + escapeHtmlServer_(updated.status.toUpperCase()) + '</strong>.</p>';
+      if (updated.editor_notes) {
+        decisionNote += '<p><strong>Catatan Editor:</strong><br/>' + escapeHtmlServer_(updated.editor_notes) + '</p>';
+      }
       if (updated.status === 'accepted') {
-        decisionNote += '<p>Selamat! Naskah Anda <strong>DITERIMA (Accepted)</strong>. Silakan mengunduh LoA PDF dan mengunggah bukti pembayaran APC (<strong>Bank Mandiri 1290004012353 a.n. Dwi Marlina</strong>) melalui <a href="' + APP_PUBLIC_URL + '/dashboard.html#author-submissions">Dashboard Penulis</a>.</p>';
+        decisionNote += '<p>Selamat! Naskah Anda <strong>DITERIMA (Accepted)</strong>. Silakan melakukan pembayaran APC ke <strong>Bank Mandiri 1290004012353 a.n. Dwi Marlina</strong> (konfirmasi WA 081381674008) dan mengunggah bukti transfer melalui <a href="' + APP_PUBLIC_URL + '/dashboard.html#author-submissions">Dashboard Penulis</a> agar dapat diproses ke tahap Editor &amp; Reviewer. LoA resmi juga tersedia di Dashboard.</p>';
       } else if (updated.status === 'revision_required') {
-        decisionNote += '<p>Silakan buka <a href="' + APP_PUBLIC_URL + '/dashboard.html#author-submissions">Dashboard Penulis</a> untuk membaca catatan Reviewer dan mengunggah naskah revisi.</p>';
+        decisionNote += '<p>Silakan buka <a href="' + APP_PUBLIC_URL + '/dashboard.html#author-submissions">Dashboard Penulis</a> untuk membaca catatan Editor/Reviewer dan mengunggah naskah revisi.</p>';
       } else if (updated.status === 'published') {
-        decisionNote += '<p>Artikel Anda telah resmi terbit di portal <strong>SEMNAS RISTEK 2027</strong> (DOI: ' + escapeHtmlServer_(updated.doi || '-') + '). <a href="' + APP_PUBLIC_URL + '">Lihat di Portal</a></p>';
+        decisionNote += '<p>Artikel Anda telah selesai dan resmi terbit di portal <strong>SEMNAS RISTEK 2027</strong> (DOI: ' + escapeHtmlServer_(updated.doi || '-') + '). <a href="' + APP_PUBLIC_URL + '">Lihat di Portal</a></p>';
       }
       sendHtmlEmailSafe_(authorUser.email, 'Pembaruan Status Naskah (' + subId + '): ' + updated.status.toUpperCase(), decisionNote);
     }
@@ -1663,6 +1687,51 @@ function handleUpdateParticipantPayment_(token, payload) {
 // ============================================================================
 // 7. REVIEWS (DOUBLE-BLIND)
 // ============================================================================
+
+function handleAssignEditor_(token, payload) {
+  const user = verifyToken_(token);
+  requireRoles_(user, COORDINATOR_ROLES);
+
+  const submissionId = String(payload.submission_id || '').trim();
+  const editorId = String(payload.editor_id || '').trim();
+  if (!submissionId || !editorId) {
+    return { success: false, error: 'Naskah dan Editor harus dipilih.' };
+  }
+
+  const subSheet = getSheet_(SHEETS.SUBMISSIONS);
+  const subFound = findRowByField_(subSheet, 'id', submissionId);
+  if (!subFound) {
+    return { success: false, error: 'Naskah tidak ditemukan.' };
+  }
+
+  const editorUser = findUserById_(editorId);
+  if (!editorUser) {
+    return { success: false, error: 'Akun Editor tidak ditemukan.' };
+  }
+
+  const updated = Object.assign({}, subFound.obj, {
+    assigned_editor_id: editorId,
+    updated_at: new Date().toISOString()
+  });
+  updateObjectRow_(subSheet, SCHEMA.Submissions, subFound.rowIndex, updated);
+  appendLog_(user.id, 'ASSIGN_EDITOR', 'Menugaskan editor ' + editorUser.full_name + ' untuk naskah ' + submissionId);
+
+  if (editorUser.email) {
+    sendHtmlEmailSafe_(
+      editorUser.email,
+      'Penugasan Editor Naskah (' + submissionId + ')',
+      '<p>Yth. <strong>' + escapeHtmlServer_(editorUser.full_name) + '</strong>,</p>' +
+      '<p>Koordinator Editor menugaskan Anda sebagai <strong>Editor</strong> untuk memeriksa &amp; mengelola naskah berikut:</p>' +
+      '<ul><li>ID Naskah: <strong>' + escapeHtmlServer_(submissionId) + '</strong></li><li>Judul: <strong>' + escapeHtmlServer_(updated.title) + '</strong></li><li>Status Pembayaran: <strong>' + escapeHtmlServer_(updated.payment_status || 'belum_bayar') + '</strong></li></ul>' +
+      '<p>Silakan buka <a href="' + APP_PUBLIC_URL + '/dashboard.html#editorial-submissions">Dashboard Editorial</a> untuk memeriksa naskah, memberi komentar, dan mengundang Reviewer.</p>'
+    );
+  }
+  sendTelegramSafe_(
+    '🧑‍💼 <b>EDITOR DITUGASKAN</b>\nID: <code>' + escapeTelegram_(submissionId) + '</code>\nEditor: <b>' + escapeTelegram_(editorUser.full_name) + '</b>'
+  );
+
+  return { success: true, data: updated, message: 'Editor ' + editorUser.full_name + ' berhasil ditugaskan.' };
+}
 
 function handleAssignReviewer_(token, payload) {
   const user = verifyToken_(token);
@@ -2227,6 +2296,36 @@ function escapeTelegram_(str) {
     .replace(/>/g, '&gt;');
 }
 
+function getCoordinatorNotificationEmails_() {
+  const emails = {};
+  emails[SYSTEM_SENDER_EMAIL] = true;
+  try {
+    const users = sheetToObjects_(getSheet_(SHEETS.USERS));
+    users.forEach(function (u) {
+      const role = String(u.role || '').toLowerCase();
+      const status = String(u.status || 'active').toLowerCase();
+      const em = String(u.email || '').trim();
+      if (status === 'active' && role === 'managing_editor' && em.indexOf('@') !== -1) {
+        emails[em.toLowerCase()] = true;
+      }
+    });
+    // Fallback jika belum ada akun managing_editor aktif
+    if (Object.keys(emails).length <= 1) {
+      users.forEach(function (u) {
+        const role = String(u.role || '').toLowerCase();
+        const status = String(u.status || 'active').toLowerCase();
+        const em = String(u.email || '').trim();
+        if (status === 'active' && ['kaprodi', 'sekprodi', 'superadmin'].indexOf(role) !== -1 && em.indexOf('@') !== -1) {
+          emails[em.toLowerCase()] = true;
+        }
+      });
+    }
+  } catch (e) {
+    Logger.log('Gagal mengambil email Koordinator Editor: ' + e);
+  }
+  return Object.keys(emails);
+}
+
 function getManagerNotificationEmails_() {
   const emails = {};
   emails[SYSTEM_SENDER_EMAIL] = true;
@@ -2236,7 +2335,7 @@ function getManagerNotificationEmails_() {
       const role = String(u.role || '').toLowerCase();
       const status = String(u.status || 'active').toLowerCase();
       const em = String(u.email || '').trim();
-      if (status === 'active' && ['kaprodi', 'sekprodi', 'superadmin', 'editor'].indexOf(role) !== -1 && em.indexOf('@') !== -1) {
+      if (status === 'active' && ['kaprodi', 'sekprodi', 'superadmin', 'managing_editor', 'editor'].indexOf(role) !== -1 && em.indexOf('@') !== -1) {
         emails[em.toLowerCase()] = true;
       }
     });
@@ -2490,6 +2589,31 @@ function seedParallelEditors() {
   appendLog_('SYSTEM', 'SEED_PARALLEL_EDITORS', 'Menambahkan ' + added + ' akun Editor dan mengirim ' + emailed + ' email info login.');
   Logger.log('seedParallelEditors() selesai. Akun ditambahkan: ' + added + ', Email terkirim: ' + emailed);
   return { success: true, added: added, emailed: emailed };
+}
+
+/**
+ * Jalankan fungsi ini dari Apps Script Editor untuk memastikan role Koordinator Editor
+ * (Bu Syifa & Pak Syukri -> managing_editor) aktif di sheet Users.
+ */
+function updateRolesKoordinator() {
+  const sheet = getSheet_(SHEETS.USERS);
+  const users = sheetToObjects_(sheet);
+  const targets = ['syifa.afidah', 'syukriyansyah'];
+  let updated = 0;
+
+  targets.forEach(function (uname) {
+    const found = findRowByField_(sheet, 'username', uname);
+    if (found && found.obj.role !== 'managing_editor') {
+      updateObjectRow_(sheet, SCHEMA.Users, found.rowIndex, Object.assign({}, found.obj, {
+        role: 'managing_editor'
+      }));
+      updated++;
+    }
+  });
+
+  appendLog_('SYSTEM', 'UPDATE_COORDINATOR_ROLES', 'Memperbarui role Koordinator Editor (Bu Syifa & Pak Syukri): ' + updated);
+  Logger.log('updateRolesKoordinator() selesai. Diperbarui: ' + updated);
+  return { success: true, updated: updated };
 }
 
 function generateId_(prefix) {

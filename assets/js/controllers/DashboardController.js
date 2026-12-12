@@ -1,4 +1,4 @@
-import { APP_CONFIG, ROLE_LABELS, SUBMISSION_STATUS, REVIEW_RECOMMENDATIONS, ADMIN_ROLES, EDITORIAL_ROLES } from '../config.js';
+import { APP_CONFIG, ROLE_LABELS, SUBMISSION_STATUS, REVIEW_RECOMMENDATIONS, ADMIN_ROLES, COORDINATOR_ROLES, EDITORIAL_ROLES } from '../config.js';
 import { ApiService } from '../models/ApiService.js';
 import { AuthModel } from '../models/AuthModel.js';
 import { CmsModel } from '../models/CmsModel.js';
@@ -503,7 +503,8 @@ class DashboardController {
         });
       }
 
-      tbody.innerHTML = DashboardView.renderEditorialRows(filtered);
+      const isCoordinator = COORDINATOR_ROLES.includes(this.data.user?.role);
+      tbody.innerHTML = DashboardView.renderEditorialRows(filtered, isCoordinator);
     };
 
     select.addEventListener('change', applyFilter);
@@ -565,9 +566,14 @@ class DashboardController {
               </select>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Skor Plagiasi Turnitin (%)</label>
-              <input type="number" name="plagiarism_score" min="0" max="100" value="${UiComponents.escapeHtml(sub.plagiarism_score || '')}" placeholder="misal: 12" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <label class="block text-xs font-bold text-slate-700 mb-1">Skor Turnitin / Plagiasi (Maks. 30%)</label>
+              <input type="number" name="plagiarism_score" min="0" max="100" value="${UiComponents.escapeHtml(sub.plagiarism_score || '')}" placeholder="misal: 18" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Catatan / Komentar Editor untuk Pemakalah (Opsional)</label>
+            <textarea name="editor_notes" rows="2" placeholder="Misal: Perbaiki format sitasi IEEE / Minor revision pada metodologi..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">${UiComponents.escapeHtml(sub.editor_notes || '')}</textarea>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -630,10 +636,63 @@ class DashboardController {
               issue_id: fd.get('issue_id'),
               pages: fd.get('pages'),
               doi: fd.get('doi'),
+              editor_notes: fd.get('editor_notes'),
               file_published_pdf_url: fd.get('file_published_pdf_url')
             });
             UiComponents.closeModal();
             UiComponents.showToast('Keputusan editorial berhasil disimpan!', 'success');
+            await this.loadDashboardData();
+          } catch (err) {
+            UiComponents.showToast(err.message, 'error');
+          } finally {
+            UiComponents.setLoading(false);
+          }
+        });
+      }
+    });
+  }
+
+  openAssignEditorModal(submissionId) {
+    const sub = this.data.submissions.find((s) => s.id === submissionId);
+    if (!sub) return;
+    const editors = this.data.editors || this.data.reviewers || [];
+
+    UiComponents.openModal({
+      title: 'Pilih & Tugaskan Editor Naskah',
+      size: 'max-w-lg',
+      bodyHtml: `
+        <form id="form-assign-editor" class="space-y-4">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-cms-secondary">
+            ${UiComponents.escapeHtml(sub.title)}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Editor</label>
+            <select name="editor_id" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="">-- Pilih Editor --</option>
+              ${editors
+                .map(
+                  (ed) =>
+                    `<option value="${UiComponents.escapeHtml(ed.id)}" ${sub.assigned_editor_id === ed.id ? 'selected' : ''}>${UiComponents.escapeHtml(ed.full_name)} (${UiComponents.escapeHtml(ROLE_LABELS[ed.role] || ed.role)})</option>`
+                )
+                .join('')}
+            </select>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" id="cancel-assign-ed" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700">Batal</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold btn-accent-cms">Tugaskan Editor</button>
+          </div>
+        </form>
+      `,
+      onMount: (root) => {
+        root.querySelector('#cancel-assign-ed').addEventListener('click', () => UiComponents.closeModal());
+        root.querySelector('#form-assign-editor').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const editorId = new FormData(e.target).get('editor_id');
+          UiComponents.setLoading(true, 'Menugaskan Editor & mengirim notifikasi...');
+          try {
+            const res = await JournalModel.assignEditor(sub.id, editorId);
+            UiComponents.closeModal();
+            UiComponents.showToast(res.message || 'Editor berhasil ditugaskan!', 'success');
             await this.loadDashboardData();
           } catch (err) {
             UiComponents.showToast(err.message, 'error');
@@ -1088,6 +1147,12 @@ class DashboardController {
       const edManageBtn = e.target.closest('[data-open-editorial-manage]');
       if (edManageBtn) {
         this.openEditorialManageModal(edManageBtn.dataset.openEditorialManage);
+        return;
+      }
+
+      const assignEditorBtn = e.target.closest('[data-open-assign-editor]');
+      if (assignEditorBtn) {
+        this.openAssignEditorModal(assignEditorBtn.dataset.openAssignEditor);
         return;
       }
 

@@ -63,17 +63,18 @@ export const APP_CONFIG = {
 };
 
 export const ROLE_LABELS = {
-  superadmin: 'Super Admin',
-  kaprodi: 'Kaprodi (Editor-in-Chief)',
-  sekprodi: 'Sekprodi (Managing Editor)',
-  editor: 'Section Editor',
+  superadmin: 'Super Admin (Administrator)',
+  kaprodi: 'Kaprodi (Administrator / EiC)',
+  sekprodi: 'Sekprodi (Administrator / Bendahara)',
+  managing_editor: 'Koordinator Editor (Manajemen Editor & Reviewer)',
+  editor: 'Editor',
   reviewer: 'Mitra Bestari (Reviewer)',
   author: 'Penulis (Author)'
 };
 
 export const SUBMISSION_STATUS = {
   submitted: { label: 'Submitted', step: 1, color: 'bg-sky-100 text-sky-800 border-sky-200', desc: 'Naskah diterima sistem, menunggu pemeriksaan awal redaksi.' },
-  desk_eval: { label: 'Desk Evaluation', step: 2, color: 'bg-indigo-100 text-indigo-800 border-indigo-200', desc: 'Redaksi sedang memeriksa kesesuaian template & uji plagiasi.' },
+  desk_eval: { label: 'Desk Evaluation', step: 2, color: 'bg-indigo-100 text-indigo-800 border-indigo-200', desc: 'Koordinator Editor memeriksa kesesuaian template & Turnitin (maks. 30%).' },
   under_review: { label: 'Under Review', step: 3, color: 'bg-amber-100 text-amber-800 border-amber-200', desc: 'Sedang dinilai secara Double-Blind oleh Mitra Bestari (Reviewer).' },
   revision_required: { label: 'Revisi Diperlukan', step: 4, color: 'bg-orange-100 text-orange-800 border-orange-200', desc: 'Mohon perbaiki naskah sesuai catatan reviewer dan unggah revisi.' },
   accepted: { label: 'Accepted (LoA Siap)', step: 5, color: 'bg-emerald-100 text-emerald-800 border-emerald-200', desc: 'Selamat! Naskah diterima. Anda dapat mengunduh LoA resmi.' },
@@ -89,7 +90,8 @@ export const REVIEW_RECOMMENDATIONS = {
 };
 
 export const ADMIN_ROLES = ['superadmin', 'kaprodi', 'sekprodi'];
-export const EDITORIAL_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'editor'];
+export const COORDINATOR_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'managing_editor'];
+export const EDITORIAL_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'managing_editor', 'editor'];
 
 export const ACTIVITY_ACTION_META = {
   LOGIN: { label: 'Login', color: 'bg-emerald-100 text-emerald-800 border-emerald-200' },

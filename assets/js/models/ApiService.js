@@ -485,7 +485,10 @@ export class ApiService {
         }
 
         const reviewers = isEditorial
-          ? allUsers.filter((u) => u.status === 'active' && ['reviewer', 'editor', 'kaprodi', 'sekprodi'].includes(u.role))
+          ? allUsers.filter((u) => u.status === 'active' && ['reviewer', 'editor', 'managing_editor', 'kaprodi', 'sekprodi'].includes(u.role))
+          : [];
+        const editors = ['superadmin', 'kaprodi', 'sekprodi', 'managing_editor'].includes(currentUser.role)
+          ? allUsers.filter((u) => u.status === 'active' && ['editor', 'managing_editor', 'kaprodi', 'sekprodi'].includes(u.role))
           : [];
 
         const stats = {
@@ -510,6 +513,7 @@ export class ApiService {
             submissions,
             reviews,
             reviewers,
+            editors,
             participants: isEditorial ? [...(db.Participants || [])].reverse() : [],
             participantQuota: isEditorial ? this._computeDemoParticipantQuota(db) : null,
             users: isAdmin ? allUsers : [],
@@ -647,6 +651,19 @@ export class ApiService {
         db.Submissions = db.Submissions.filter((s) => s.id !== payload.id);
         await this._saveDemoDb(db);
         return { success: true, message: 'Naskah berhasil dihapus.' };
+      }
+
+      case 'assignEditor': {
+        const user = this._getDemoUserByToken(db);
+        if (!['superadmin', 'kaprodi', 'sekprodi', 'managing_editor'].includes(user.role)) throw new Error('Akses ditolak.');
+        const sub = db.Submissions.find((s) => s.id === payload.submission_id);
+        if (!sub) throw new Error('Naskah tidak ditemukan.');
+        const ed = db.Users.find((u) => u.id === payload.editor_id);
+        sub.assigned_editor_id = payload.editor_id;
+        sub.assigned_editor_name = ed ? ed.full_name : '';
+        sub.updated_at = now;
+        await this._saveDemoDb(db);
+        return { success: true, data: sub, message: 'Editor berhasil ditugaskan (Mode Demo).' };
       }
 
       case 'assignReviewer': {
