@@ -539,8 +539,14 @@ function doPost(e) {
       case 'assignEditor':
         return jsonResponse_(handleAssignEditor_(token, payload));
 
+      case 'removeEditor':
+        return jsonResponse_(handleRemoveEditor_(token, payload));
+
       case 'assignReviewer':
         return jsonResponse_(handleAssignReviewer_(token, payload));
+
+      case 'removeReviewer':
+        return jsonResponse_(handleRemoveReviewer_(token, payload));
 
       case 'submitReview':
         return jsonResponse_(handleSubmitReview_(token, payload));
@@ -1239,7 +1245,14 @@ function handleGetDashboardData_(token) {
   if (isEditorial) {
     submissions = allSubmissions.map(function (s) {
       const author = userMap[s.author_id] || {};
-      const assignedEd = s.assigned_editor_id ? (userMap[s.assigned_editor_id] || {}) : {};
+      const editorIds = String(s.assigned_editor_id || '')
+        .split(',')
+        .map(function (id) { return id.trim(); })
+        .filter(Boolean);
+      const assignedEditors = editorIds.map(function (eid) {
+        const u = userMap[eid] || {};
+        return { id: eid, full_name: u.full_name || eid };
+      });
       const subReviews = allReviews
         .filter(function (r) { return r.submission_id === s.id; })
         .map(function (r) {
@@ -1250,7 +1263,8 @@ function handleGetDashboardData_(token) {
         author_name: author.full_name || 'Penulis',
         author_email: author.email || '',
         author_affiliation: author.affiliation || '',
-        assigned_editor_name: assignedEd.full_name || '',
+        assigned_editors: assignedEditors,
+        assigned_editor_name: assignedEditors.map(function (e) { return e.full_name; }).join(', '),
         reviews: subReviews
       });
     });
@@ -1709,19 +1723,28 @@ function handleAssignEditor_(token, payload) {
     return { success: false, error: 'Akun Editor tidak ditemukan.' };
   }
 
+  const currentIds = String(subFound.obj.assigned_editor_id || '')
+    .split(',')
+    .map(function (id) { return id.trim(); })
+    .filter(Boolean);
+  if (currentIds.indexOf(editorId) !== -1) {
+    return { success: false, error: 'Editor tersebut sudah ditugaskan pada naskah ini.' };
+  }
+  currentIds.push(editorId);
+
   const updated = Object.assign({}, subFound.obj, {
-    assigned_editor_id: editorId,
+    assigned_editor_id: currentIds.join(','),
     updated_at: new Date().toISOString()
   });
   updateObjectRow_(subSheet, SCHEMA.Submissions, subFound.rowIndex, updated);
-  appendLog_(user.id, 'ASSIGN_EDITOR', 'Menugaskan editor ' + editorUser.full_name + ' untuk naskah ' + submissionId);
+  appendLog_(user.id, 'ASSIGN_EDITOR', 'Menambahkan editor ' + editorUser.full_name + ' untuk naskah ' + submissionId);
 
   if (editorUser.email) {
     sendHtmlEmailSafe_(
       editorUser.email,
       'Penugasan Editor Naskah (' + submissionId + ')',
       '<p>Yth. <strong>' + escapeHtmlServer_(editorUser.full_name) + '</strong>,</p>' +
-      '<p>Koordinator Editor menugaskan Anda sebagai <strong>Editor</strong> untuk memeriksa &amp; mengelola naskah berikut:</p>' +
+      '<p>Manajemen Editor menugaskan Anda sebagai <strong>Editor</strong> untuk memeriksa &amp; mengelola naskah berikut:</p>' +
       '<ul><li>ID Naskah: <strong>' + escapeHtmlServer_(submissionId) + '</strong></li><li>Judul: <strong>' + escapeHtmlServer_(updated.title) + '</strong></li><li>Status Pembayaran: <strong>' + escapeHtmlServer_(updated.payment_status || 'belum_bayar') + '</strong></li></ul>' +
       '<p>Silakan buka <a href="' + APP_PUBLIC_URL + '/dashboard.html#editorial-submissions">Dashboard Editorial</a> untuk memeriksa naskah, memberi komentar, dan mengundang Reviewer.</p>'
     );
@@ -1730,7 +1753,59 @@ function handleAssignEditor_(token, payload) {
     '🧑‍💼 <b>EDITOR DITUGASKAN</b>\nID: <code>' + escapeTelegram_(submissionId) + '</code>\nEditor: <b>' + escapeTelegram_(editorUser.full_name) + '</b>'
   );
 
-  return { success: true, data: updated, message: 'Editor ' + editorUser.full_name + ' berhasil ditugaskan.' };
+  return { success: true, data: updated, message: 'Editor ' + editorUser.full_name + ' berhasil ditambahkan.' };
+}
+
+function handleRemoveEditor_(token, payload) {
+  const user = verifyToken_(token);
+  requireRoles_(user, COORDINATOR_ROLES);
+
+  const submissionId = String(payload.submission_id || '').trim();
+  const editorId = String(payload.editor_id || '').trim();
+  if (!submissionId || !editorId) {
+    return { success: false, error: 'ID naskah dan ID editor wajib diisi.' };
+  }
+
+  const subSheet = getSheet_(SHEETS.SUBMISSIONS);
+  const subFound = findRowByField_(subSheet, 'id', submissionId);
+  if (!subFound) {
+    return { success: false, error: 'Naskah tidak ditemukan.' };
+  }
+
+  const nextIds = String(subFound.obj.assigned_editor_id || '')
+    .split(',')
+    .map(function (id) { return id.trim(); })
+    .filter(function (id) { return id && id !== editorId; });
+
+  const updated = Object.assign({}, subFound.obj, {
+    assigned_editor_id: nextIds.join(','),
+    updated_at: new Date().toISOString()
+  });
+  updateObjectRow_(subSheet, SCHEMA.Submissions, subFound.rowIndex, updated);
+  appendLog_(user.id, 'REMOVE_EDITOR', 'Menghapus editor ' + editorId + ' dari naskah ' + submissionId);
+
+  return { success: true, data: updated, message: 'Editor berhasil dihapus dari naskah.' };
+}
+
+function handleRemoveReviewer_(token, payload) {
+  const user = verifyToken_(token);
+  requireRoles_(user, COORDINATOR_ROLES);
+
+  const reviewId = String(payload.review_id || payload.id || '').trim();
+  if (!reviewId) {
+    return { success: false, error: 'ID tugas review wajib diisi.' };
+  }
+
+  const reviewSheet = getSheet_(SHEETS.REVIEWS);
+  const found = findRowByField_(reviewSheet, 'id', reviewId);
+  if (!found) {
+    return { success: false, error: 'Data penugasan reviewer tidak ditemukan.' };
+  }
+
+  reviewSheet.deleteRow(found.rowIndex);
+  appendLog_(user.id, 'REMOVE_REVIEWER', 'Menghapus reviewer ' + found.obj.reviewer_id + ' dari naskah ' + found.obj.submission_id);
+
+  return { success: true, message: 'Reviewer berhasil dihapus dari naskah.' };
 }
 
 function handleAssignReviewer_(token, payload) {

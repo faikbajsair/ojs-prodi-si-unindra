@@ -656,43 +656,80 @@ class DashboardController {
     const sub = this.data.submissions.find((s) => s.id === submissionId);
     if (!sub) return;
     const editors = this.data.editors || this.data.reviewers || [];
+    const currentEditors = Array.isArray(sub.assigned_editors) ? sub.assigned_editors : [];
+    const currentIds = currentEditors.map((e) => e.id);
 
     UiComponents.openModal({
-      title: 'Pilih & Tugaskan Editor Naskah',
+      title: 'Kelola Editor Naskah (Tambah / Hapus)',
       size: 'max-w-lg',
       bodyHtml: `
-        <form id="form-assign-editor" class="space-y-4">
+        <div class="space-y-4">
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-cms-secondary">
             ${UiComponents.escapeHtml(sub.title)}
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Editor</label>
-            <select name="editor_id" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
-              <option value="">-- Pilih Editor --</option>
-              ${editors
-                .map(
-                  (ed) =>
-                    `<option value="${UiComponents.escapeHtml(ed.id)}" ${sub.assigned_editor_id === ed.id ? 'selected' : ''}>${UiComponents.escapeHtml(ed.full_name)} (${UiComponents.escapeHtml(ROLE_LABELS[ed.role] || ed.role)})</option>`
-                )
-                .join('')}
-            </select>
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold text-slate-700">Editor Saat Ini (${currentEditors.length}):</div>
+            ${
+              currentEditors.length
+                ? currentEditors
+                    .map(
+                      (ed) => `
+                  <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-indigo-50 border border-indigo-200 text-xs">
+                    <span class="font-semibold text-indigo-950">${UiComponents.escapeHtml(ed.full_name)}</span>
+                    <button type="button" data-modal-remove-editor="${UiComponents.escapeHtml(ed.id)}" class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold hover:bg-rose-200">Hapus</button>
+                  </div>`
+                    )
+                    .join('')
+                : '<p class="text-xs text-slate-400">Belum ada Editor yang ditugaskan.</p>'
+            }
           </div>
-          <div class="flex justify-end gap-2">
-            <button type="button" id="cancel-assign-ed" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700">Batal</button>
-            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold btn-accent-cms">Tugaskan Editor</button>
-          </div>
-        </form>
+          <form id="form-assign-editor" class="space-y-3 pt-2 border-t border-slate-200">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tambah Editor Baru</label>
+              <select name="editor_id" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                <option value="">-- Pilih Editor --</option>
+                ${editors
+                  .filter((ed) => !currentIds.includes(ed.id))
+                  .map(
+                    (ed) =>
+                      `<option value="${UiComponents.escapeHtml(ed.id)}">${UiComponents.escapeHtml(ed.full_name)} (${UiComponents.escapeHtml(ROLE_LABELS[ed.role] || ed.role)})</option>`
+                  )
+                  .join('')}
+              </select>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" id="cancel-assign-ed" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700">Tutup</button>
+              <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold btn-accent-cms">+ Tambah Editor</button>
+            </div>
+          </form>
+        </div>
       `,
       onMount: (root) => {
         root.querySelector('#cancel-assign-ed').addEventListener('click', () => UiComponents.closeModal());
+        root.querySelectorAll('[data-modal-remove-editor]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const editorId = btn.dataset.modalRemoveEditor;
+            UiComponents.setLoading(true, 'Menghapus Editor...');
+            try {
+              const res = await JournalModel.removeEditor(sub.id, editorId);
+              UiComponents.closeModal();
+              UiComponents.showToast(res.message || 'Editor dihapus.', 'success');
+              await this.loadDashboardData();
+            } catch (err) {
+              UiComponents.showToast(err.message, 'error');
+            } finally {
+              UiComponents.setLoading(false);
+            }
+          });
+        });
         root.querySelector('#form-assign-editor').addEventListener('submit', async (e) => {
           e.preventDefault();
           const editorId = new FormData(e.target).get('editor_id');
-          UiComponents.setLoading(true, 'Menugaskan Editor & mengirim notifikasi...');
+          UiComponents.setLoading(true, 'Menambahkan Editor & mengirim notifikasi...');
           try {
             const res = await JournalModel.assignEditor(sub.id, editorId);
             UiComponents.closeModal();
-            UiComponents.showToast(res.message || 'Editor berhasil ditugaskan!', 'success');
+            UiComponents.showToast(res.message || 'Editor berhasil ditambahkan!', 'success');
             await this.loadDashboardData();
           } catch (err) {
             UiComponents.showToast(err.message, 'error');
@@ -708,36 +745,76 @@ class DashboardController {
     const sub = this.data.submissions.find((s) => s.id === submissionId);
     if (!sub) return;
     const reviewers = this.data.reviewers || [];
+    const currentReviews = sub.reviews || [];
+    const currentRevIds = currentReviews.map((r) => r.reviewer_id);
 
     UiComponents.openModal({
-      title: 'Tugaskan Mitra Bestari (Double-Blind Reviewer)',
+      title: 'Kelola Reviewer Naskah (Tambah / Hapus)',
       size: 'max-w-lg',
       bodyHtml: `
-        <form id="form-assign-reviewer" class="space-y-4">
+        <div class="space-y-4">
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-cms-secondary">
             ${UiComponents.escapeHtml(sub.title)}
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Dosen / Reviewer</label>
-            <select name="reviewer_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
-              <option value="">-- Pilih Reviewer --</option>
-              ${reviewers
-                .map(
-                  (r) =>
-                    `<option value="${UiComponents.escapeHtml(r.id)}">${UiComponents.escapeHtml(r.full_name)} (${UiComponents.escapeHtml(ROLE_LABELS[r.role] || r.role)})</option>`
-                )
-                .join('')}
-            </select>
-            <p class="text-[11px] text-slate-500 mt-1">Status naskah akan otomatis berpindah ke <strong>Under Review</strong>.</p>
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold text-slate-700">Reviewer Saat Ini (${currentReviews.length}):</div>
+            ${
+              currentReviews.length
+                ? currentReviews
+                    .map(
+                      (r) => `
+                  <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                    <div>
+                      <span class="font-semibold text-slate-900">${UiComponents.escapeHtml(r.reviewer_name)}</span>
+                      <span class="ml-1 text-[11px] text-slate-500">(${r.status === 'completed' ? 'Selesai' : 'Assigned'})</span>
+                    </div>
+                    <button type="button" data-modal-remove-reviewer="${UiComponents.escapeHtml(r.id)}" class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold hover:bg-rose-200">Hapus</button>
+                  </div>`
+                    )
+                    .join('')
+                : '<p class="text-xs text-slate-400">Belum ada Reviewer yang ditugaskan.</p>'
+            }
           </div>
-          <div class="flex justify-end gap-2">
-            <button type="button" id="cancel-assign-btn" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700">Batal</button>
-            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold btn-accent-cms">Tugaskan Reviewer</button>
-          </div>
-        </form>
+          <form id="form-assign-reviewer" class="space-y-3 pt-2 border-t border-slate-200">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tambah Dosen / Reviewer Baru</label>
+              <select name="reviewer_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                <option value="">-- Pilih Reviewer --</option>
+                ${reviewers
+                  .filter((r) => !currentRevIds.includes(r.id))
+                  .map(
+                    (r) =>
+                      `<option value="${UiComponents.escapeHtml(r.id)}">${UiComponents.escapeHtml(r.full_name)} (${UiComponents.escapeHtml(ROLE_LABELS[r.role] || r.role)})</option>`
+                  )
+                  .join('')}
+              </select>
+              <p class="text-[11px] text-slate-500 mt-1">Status naskah akan otomatis berpindah ke <strong>Under Review</strong>.</p>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" id="cancel-assign-btn" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700">Tutup</button>
+              <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold btn-accent-cms">+ Tambah Reviewer</button>
+            </div>
+          </form>
+        </div>
       `,
       onMount: (root) => {
         root.querySelector('#cancel-assign-btn').addEventListener('click', () => UiComponents.closeModal());
+        root.querySelectorAll('[data-modal-remove-reviewer]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const reviewId = btn.dataset.modalRemoveReviewer;
+            UiComponents.setLoading(true, 'Menghapus Reviewer...');
+            try {
+              const res = await JournalModel.removeReviewer(reviewId);
+              UiComponents.closeModal();
+              UiComponents.showToast(res.message || 'Reviewer dihapus.', 'success');
+              await this.loadDashboardData();
+            } catch (err) {
+              UiComponents.showToast(err.message, 'error');
+            } finally {
+              UiComponents.setLoading(false);
+            }
+          });
+        });
         root.querySelector('#form-assign-reviewer').addEventListener('submit', async (e) => {
           e.preventDefault();
           const revId = new FormData(e.target).get('reviewer_id');
@@ -1153,6 +1230,39 @@ class DashboardController {
       const assignEditorBtn = e.target.closest('[data-open-assign-editor]');
       if (assignEditorBtn) {
         this.openAssignEditorModal(assignEditorBtn.dataset.openAssignEditor);
+        return;
+      }
+
+      const removeEditorBtn = e.target.closest('[data-remove-editor]');
+      if (removeEditorBtn) {
+        const subId = removeEditorBtn.dataset.removeEditor;
+        const editorId = removeEditorBtn.dataset.editorId;
+        UiComponents.setLoading(true, 'Menghapus Editor dari naskah...');
+        try {
+          const res = await JournalModel.removeEditor(subId, editorId);
+          UiComponents.showToast(res.message || 'Editor berhasil dihapus.', 'success');
+          await this.loadDashboardData();
+        } catch (err) {
+          UiComponents.showToast(err.message, 'error');
+        } finally {
+          UiComponents.setLoading(false);
+        }
+        return;
+      }
+
+      const removeReviewerBtn = e.target.closest('[data-remove-reviewer]');
+      if (removeReviewerBtn) {
+        const reviewId = removeReviewerBtn.dataset.removeReviewer;
+        UiComponents.setLoading(true, 'Menghapus Reviewer dari naskah...');
+        try {
+          const res = await JournalModel.removeReviewer(reviewId);
+          UiComponents.showToast(res.message || 'Reviewer berhasil dihapus.', 'success');
+          await this.loadDashboardData();
+        } catch (err) {
+          UiComponents.showToast(err.message, 'error');
+        } finally {
+          UiComponents.setLoading(false);
+        }
         return;
       }
 

@@ -106,10 +106,23 @@ export class JournalModel {
     });
   }
 
+  static async removeEditor(submissionId, editorId) {
+    return ApiService.post('removeEditor', {
+      submission_id: submissionId,
+      editor_id: editorId
+    });
+  }
+
   static async assignReviewer(submissionId, reviewerId) {
     return ApiService.post('assignReviewer', {
       submission_id: submissionId,
       reviewer_id: reviewerId
+    });
+  }
+
+  static async removeReviewer(reviewId) {
+    return ApiService.post('removeReviewer', {
+      review_id: reviewId
     });
   }
 

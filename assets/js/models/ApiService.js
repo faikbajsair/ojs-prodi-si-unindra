@@ -659,11 +659,42 @@ export class ApiService {
         const sub = db.Submissions.find((s) => s.id === payload.submission_id);
         if (!sub) throw new Error('Naskah tidak ditemukan.');
         const ed = db.Users.find((u) => u.id === payload.editor_id);
-        sub.assigned_editor_id = payload.editor_id;
-        sub.assigned_editor_name = ed ? ed.full_name : '';
+        const ids = String(sub.assigned_editor_id || '').split(',').map((x) => x.trim()).filter(Boolean);
+        if (!ids.includes(payload.editor_id)) ids.push(payload.editor_id);
+        sub.assigned_editor_id = ids.join(',');
+        sub.assigned_editors = ids.map((eid) => {
+          const u = db.Users.find((x) => x.id === eid);
+          return { id: eid, full_name: u ? u.full_name : eid };
+        });
+        sub.assigned_editor_name = sub.assigned_editors.map((e) => e.full_name).join(', ');
         sub.updated_at = now;
         await this._saveDemoDb(db);
-        return { success: true, data: sub, message: 'Editor berhasil ditugaskan (Mode Demo).' };
+        return { success: true, data: sub, message: `Editor ${ed ? ed.full_name : ''} berhasil ditambahkan (Mode Demo).` };
+      }
+
+      case 'removeEditor': {
+        const user = this._getDemoUserByToken(db);
+        if (!['superadmin', 'kaprodi', 'sekprodi', 'managing_editor'].includes(user.role)) throw new Error('Akses ditolak.');
+        const sub = db.Submissions.find((s) => s.id === payload.submission_id);
+        if (!sub) throw new Error('Naskah tidak ditemukan.');
+        const nextIds = String(sub.assigned_editor_id || '').split(',').map((x) => x.trim()).filter((x) => x && x !== payload.editor_id);
+        sub.assigned_editor_id = nextIds.join(',');
+        sub.assigned_editors = nextIds.map((eid) => {
+          const u = db.Users.find((x) => x.id === eid);
+          return { id: eid, full_name: u ? u.full_name : eid };
+        });
+        sub.assigned_editor_name = sub.assigned_editors.map((e) => e.full_name).join(', ');
+        sub.updated_at = now;
+        await this._saveDemoDb(db);
+        return { success: true, data: sub, message: 'Editor berhasil dihapus (Mode Demo).' };
+      }
+
+      case 'removeReviewer': {
+        const user = this._getDemoUserByToken(db);
+        if (!['superadmin', 'kaprodi', 'sekprodi', 'managing_editor'].includes(user.role)) throw new Error('Akses ditolak.');
+        db.Reviews = db.Reviews.filter((r) => r.id !== payload.review_id);
+        await this._saveDemoDb(db);
+        return { success: true, message: 'Reviewer berhasil dihapus (Mode Demo).' };
       }
 
       case 'assignReviewer': {

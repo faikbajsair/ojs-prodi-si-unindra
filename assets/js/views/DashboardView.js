@@ -606,13 +606,45 @@ export class DashboardView {
     }
     return subs
       .map((s) => {
+        const assignedEditors = Array.isArray(s.assigned_editors) && s.assigned_editors.length
+          ? s.assigned_editors
+          : s.assigned_editor_id
+          ? String(s.assigned_editor_id)
+              .split(',')
+              .map((eid) => eid.trim())
+              .filter(Boolean)
+              .map((eid, idx) => ({
+                id: eid,
+                full_name: idx === 0 && s.assigned_editor_name ? s.assigned_editor_name : eid
+              }))
+          : [];
+
+        const editorList = assignedEditors
+          .map(
+            (ed) =>
+              `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-[11px] text-indigo-900 mr-1 mb-1">
+                <span class="font-semibold">${UiComponents.escapeHtml(ed.full_name)}</span>
+                ${
+                  isCoordinator
+                    ? `<button type="button" data-remove-editor="${UiComponents.escapeHtml(s.id)}" data-editor-id="${UiComponents.escapeHtml(ed.id)}" title="Hapus Editor" class="text-rose-600 hover:text-rose-800 font-extrabold px-0.5">&times;</button>`
+                    : ''
+                }
+              </div>`
+          )
+          .join('');
+
         const revList = (s.reviews || [])
           .map(
             (r) =>
-              `<div class="text-[11px] mb-1">
+              `<div class="text-[11px] mb-1 flex items-center gap-1 flex-wrap">
                 <strong>${UiComponents.escapeHtml(r.reviewer_name)}</strong>: ${
                 r.status === 'completed' ? UiComponents.renderRecommendationBadge(r.recommendation) : '<span class="text-amber-700">Assigned</span>'
               }
+                ${
+                  isCoordinator
+                    ? `<button type="button" data-remove-reviewer="${UiComponents.escapeHtml(r.id)}" title="Hapus Reviewer" class="text-rose-600 hover:text-rose-800 font-extrabold px-1">&times;</button>`
+                    : ''
+                }
               </div>`
           )
           .join('');
@@ -631,12 +663,15 @@ export class DashboardView {
                   : '<span class="text-slate-400">Belum dicek</span>'
               }
             </td>
-            <td class="py-3.5 px-3 min-w-[200px] space-y-1">
-              <div class="text-[11px] text-slate-700">
-                <span class="font-semibold text-slate-500">Editor:</span>
-                <span class="font-bold text-cms-secondary">${UiComponents.escapeHtml(s.assigned_editor_name || 'Belum dipilih')}</span>
+            <td class="py-3.5 px-3 min-w-[220px] space-y-1.5">
+              <div>
+                <div class="text-[10px] font-bold uppercase text-slate-400 mb-0.5">Editor (${assignedEditors.length}):</div>
+                ${editorList || '<span class="text-[11px] text-slate-400">Belum dipilih</span>'}
               </div>
-              <div>${revList || '<span class="text-slate-400">Belum ada reviewer</span>'}</div>
+              <div>
+                <div class="text-[10px] font-bold uppercase text-slate-400 mb-0.5">Reviewer (${(s.reviews || []).length}):</div>
+                ${revList || '<span class="text-[11px] text-slate-400">Belum ada reviewer</span>'}
+              </div>
             </td>
             <td class="py-3.5 px-3 whitespace-nowrap space-y-1">
               <div>${UiComponents.renderStatusBadge(s.status)}</div>
