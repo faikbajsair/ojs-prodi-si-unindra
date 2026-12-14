@@ -64,8 +64,8 @@ export const APP_CONFIG = {
 
 export const ROLE_LABELS = {
   superadmin: 'Super Admin (Administrator)',
-  kaprodi: 'Kaprodi (Administrator / EiC)',
-  sekprodi: 'Sekprodi (Administrator / Bendahara)',
+  kaprodi: 'Kaprodi (Manajemen Editor & Reviewer)',
+  sekprodi: 'Sekprodi (Manajemen Editor & Reviewer)',
   managing_editor: 'Koordinator Editor (Manajemen Editor & Reviewer)',
   editor: 'Editor',
   reviewer: 'Mitra Bestari (Reviewer)',
@@ -89,7 +89,7 @@ export const REVIEW_RECOMMENDATIONS = {
   reject: { label: 'Reject Submission (Ditolak)', color: 'bg-red-100 text-red-800' }
 };
 
-export const ADMIN_ROLES = ['superadmin', 'kaprodi', 'sekprodi'];
+export const ADMIN_ROLES = ['superadmin'];
 export const COORDINATOR_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'managing_editor'];
 export const EDITORIAL_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'managing_editor', 'editor'];
 

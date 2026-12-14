@@ -126,7 +126,7 @@ const DEFAULT_CMS_CONFIG = {
   loa_managing_title: 'Sekretaris Program Studi / Managing Editor'
 };
 
-const ADMIN_ROLES = ['superadmin', 'kaprodi', 'sekprodi'];
+const ADMIN_ROLES = ['superadmin'];
 const COORDINATOR_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'managing_editor'];
 const EDITORIAL_ROLES = ['superadmin', 'kaprodi', 'sekprodi', 'managing_editor', 'editor'];
 
