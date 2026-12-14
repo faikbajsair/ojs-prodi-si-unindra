@@ -202,11 +202,11 @@ export class DashboardView {
     const steps = isEditorial
       ? [
           ['1. Pemakalah Submit Makalah', 'Pemakalah mendaftar & mengirim naskah (.docx/.pdf) lewat Wizard 3 Langkah. Status awal: Submitted.', 'bg-sky-50 border-sky-200 text-sky-900', ''],
-          ['2. Koordinator Editor Cek Turnitin (≤ 30%)', 'Bu Syifa & Pak Syukri menerima notifikasi pertama, memeriksa template & Turnitin (≤ 30%), lalu memberi info Revision / Rejected / Accepted.', 'bg-amber-50 border-amber-200 text-amber-900', 'editorial-submissions'],
-          ['3. Pembayaran Pemakalah & Verifikasi', 'Jika Accepted, Pemakalah transfer ke Bank Mandiri 1290004012353 (a.n. Dwi Marlina) & unggah bukti. Bendahara (Bu Dwi) verifikasi Lunas.', 'bg-indigo-50 border-indigo-200 text-indigo-900', 'admin-payments'],
-          ['4. Koordinator Pilih Editor → Editor Review', 'Setelah bayar diterima, Koordinator Editor memilih Editor (+ Editor). Editor me-review & memberi komentar revisi/minor ke Pemakalah.', 'bg-violet-50 border-violet-200 text-violet-900', 'editorial-submissions'],
+          ['2. Manajemen Editor Cek Turnitin (≤ 30%)', 'Manajemen Editor menerima notifikasi pertama, memeriksa template & Turnitin (≤ 30%), lalu memberi info Revision / Rejected / Accepted.', 'bg-amber-50 border-amber-200 text-amber-900', 'editorial-submissions'],
+          ['3. Pembayaran Pemakalah & Verifikasi', 'Jika Accepted, Pemakalah transfer ke Bank Mandiri 1290004012353 (a.n. Dwi Marlina) & unggah bukti. Sekprodi / Kaprodi verifikasi Lunas.', 'bg-indigo-50 border-indigo-200 text-indigo-900', 'admin-payments'],
+          ['4. Manajemen Editor Pilih Editor', 'Setelah bayar diterima, Manajemen Editor memilih Editor (+ Editor). Editor me-review & memberi komentar revisi/minor ke Pemakalah.', 'bg-violet-50 border-violet-200 text-violet-900', 'editorial-submissions'],
           ['5. Editor Undang Reviewer', 'Editor mengundang Reviewer (+ Reviewer) sesuai bidang ilmu untuk menelaah substansi, metodologi, & memberi rekomendasi.', 'bg-orange-50 border-orange-200 text-orange-900', 'editorial-submissions'],
-          ['6. Finalisasi, LoA, Publish & Sertifikat', 'Setelah revisi selesai/Accepted, Editor konfirmasi ke Pemakalah, Bu Rina kirim LoA, Pak Asep + Pak Octsa Publish ke Vol. 11, Pak Sopian kirim Sertifikat.', 'bg-emerald-50 border-emerald-200 text-emerald-900', 'editorial-issues']
+          ['6. Finalisasi, LoA, Publish & Sertifikat', 'Setelah revisi selesai/Accepted, Editor konfirmasi ke Pemakalah, Kaprodi/Sekprodi terbitkan LoA, Editor Publish ke Vol. 11 & kirim Sertifikat.', 'bg-emerald-50 border-emerald-200 text-emerald-900', 'editorial-issues']
         ]
       : isReviewer
       ? [
