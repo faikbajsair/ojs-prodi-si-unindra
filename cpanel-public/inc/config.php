@@ -7,7 +7,7 @@
 declare(strict_types=1);
 
 define('SEMNAS_BASE_URL', 'https://semnasristek.unindra.ac.id');
-define('SEMNAS_GAS_URL', 'https://script.google.com/macros/s/AKfycby1-9ar3JhHayaa_YQgocypSFjGy1duHuXYT-gH-tEAGV8QhXqAyj1pCIJYjjiaBIHz/exec');
+define('SEMNAS_GAS_URL', 'https://script.google.com/macros/s/AKfycbypqyaPwYuklUHQbQCV6ga_k_SaovUV20T7br2uoGERweVuMLgCCMx_zS8L8QzZEMOV/exec');
 
 // Identitas Resmi Jurnal / Prosiding (BRIN ISSN & CrossRef)
 define('SEMNAS_JOURNAL_TITLE', 'Prosiding SEMNAS RISTEK (Seminar Nasional Riset dan Inovasi Teknologi)');
