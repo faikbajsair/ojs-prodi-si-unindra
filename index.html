@@ -19,13 +19,13 @@
 <body class="min-h-screen flex flex-col" data-page-title="Portal Jurnal">
 
   <!-- TOP BAR: ISSN & Demo Status -->
-  <div class="bg-cms-secondary text-sky-100 text-[11px] border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+  <div class="bg-cms-secondary text-sky-100 text-[10px] sm:text-[11px] border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-1.5 sm:py-2 flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2 text-center sm:text-left">
+      <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-0.5">
         <span class="font-semibold" data-cms-text="institution_name">Universitas Indraprasta PGRI (UNINDRA)</span>
         <span class="hidden sm:inline opacity-40">|</span>
         <span data-cms-text="issn_online">2527-5941 (E-ISSN)</span>
-        <span class="hidden sm:inline opacity-40">&bull;</span>
+        <span class="opacity-40">&bull;</span>
         <span data-cms-text="issn_print">2527-5321 (P-ISSN)</span>
       </div>
       <div class="flex items-center gap-3">
@@ -40,14 +40,19 @@
 
   <!-- NAVBAR UTAMA -->
   <header class="sticky top-0 z-40 bg-cms-secondary-glass backdrop-blur border-b border-white/15 shadow-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
-      <a href="index.html" data-section-tab="all" class="flex items-center gap-3 min-w-0">
-        <img data-cms-logo src="assets/img/logo-unindra.png" alt="Logo UNINDRA"
-          class="w-10 h-10 sm:w-12 sm:h-12 object-contain rounded-lg bg-white/10 p-1 shrink-0" />
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
+      <a href="index.html" data-section-tab="all" class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div class="flex items-center gap-1.5 sm:gap-2 bg-white/95 rounded-xl px-2 py-1 sm:px-2.5 sm:py-1.5 shadow-sm border border-white/40 shrink-0">
+          <img data-cms-logo src="assets/img/logo-unindra.png" alt="Logo UNINDRA"
+            class="w-7 h-7 sm:w-9 sm:h-9 object-contain shrink-0" />
+          <span class="w-px h-5 sm:h-7 bg-slate-300/80"></span>
+          <img src="assets/img/logo-prodi-si.png" alt="Logo Prodi Sistem Informasi"
+            class="h-6 sm:h-8 w-auto object-contain shrink-0" />
+        </div>
         <div class="min-w-0">
-          <div class="text-sm sm:text-base font-extrabold text-white truncate" data-cms-text="site_name">Semnas Ristek
+          <div class="text-xs sm:text-base font-extrabold text-white truncate leading-tight" data-cms-text="site_name">Semnas Ristek
             SI</div>
-          <div class="text-[11px] text-sky-200 truncate" data-cms-text="department_name">Program Studi Sistem Informasi
+          <div class="text-[10px] sm:text-[11px] text-sky-200 truncate leading-tight" data-cms-text="department_name">Program Studi Sistem Informasi
             - FTIK</div>
         </div>
       </a>
@@ -67,55 +72,56 @@
       <div id="navbar-auth-actions" class="hidden sm:flex items-center gap-2 shrink-0"></div>
 
       <!-- Mobile Hamburger -->
-      <button type="button" id="btn-mobile-menu" class="lg:hidden p-2 rounded-lg text-white hover:bg-white/10"
+      <button type="button" id="btn-mobile-menu" class="lg:hidden p-2 rounded-xl text-white bg-white/10 hover:bg-white/20 border border-white/15 transition shrink-0"
         aria-label="Buka menu navigasi">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
     </div>
 
     <!-- Mobile Navigation Drawer -->
-    <div id="mobile-nav-drawer" class="hidden lg:hidden bg-cms-secondary border-t border-white/15 px-4 py-4 space-y-3">
+    <div id="mobile-nav-drawer" class="hidden lg:hidden bg-cms-secondary border-t border-white/15 px-4 py-4 space-y-3 shadow-2xl">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-sky-300/80 px-1">Menu Navigasi</div>
       <div class="grid grid-cols-2 gap-2 text-xs font-semibold text-sky-100">
-        <a href="#semnas-2027" data-section-tab="tema" class="p-2 rounded-lg hover:bg-white/10">Tema 2027</a>
-        <a href="#keynote-section" data-section-tab="keynote" class="p-2 rounded-lg hover:bg-white/10">Keynote
+        <a href="#semnas-2027" data-section-tab="tema" class="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/15 transition">Tema 2027</a>
+        <a href="#keynote-section" data-section-tab="keynote" class="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/15 transition">Keynote
           Speaker</a>
-        <a href="#timeline-section" data-section-tab="timeline" class="p-2 rounded-lg hover:bg-white/10">Timeline &amp;
+        <a href="#timeline-section" data-section-tab="timeline" class="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/15 transition">Timeline &amp;
           Biaya</a>
-        <a href="#articles-section" data-section-tab="artikel" class="p-2 rounded-lg hover:bg-white/10">Artikel</a>
-        <a href="#archives-section" data-section-tab="artikel" class="p-2 rounded-lg hover:bg-white/10">Archives</a>
-        <a href="#focus-scope" data-section-tab="scope" class="p-2 rounded-lg hover:bg-white/10">Focus &amp; Scope</a>
-        <a href="#editorial-section" data-section-tab="redaksi" class="p-2 rounded-lg hover:bg-white/10">Editorial
+        <a href="#articles-section" data-section-tab="artikel" class="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/15 transition">Artikel</a>
+        <a href="#archives-section" data-section-tab="artikel" class="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/15 transition">Archives</a>
+        <a href="#focus-scope" data-section-tab="scope" class="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/15 transition">Focus &amp; Scope</a>
+        <a href="#editorial-section" data-section-tab="redaksi" class="col-span-2 p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/15 transition text-center">Editorial
           Team</a>
       </div>
-      <div id="mobile-auth-actions" class="flex flex-wrap gap-2 pt-2 border-t border-white/15"></div>
+      <div id="mobile-auth-actions" class="flex flex-wrap gap-2 pt-3 border-t border-white/15"></div>
     </div>
   </header>
 
   <!-- HERO SECTION KHAS UNINDRA -->
   <section id="hero-section" class="hero-unindra text-white relative overflow-hidden">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        <div class="lg:col-span-8 space-y-5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16 lg:py-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-10 items-center">
+        <div class="lg:col-span-8 space-y-4 sm:space-y-5">
           <div
-            class="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-sky-100">
-            <span class="w-2 h-2 rounded-full bg-cms-accent"></span>
+            class="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-[11px] sm:text-xs font-bold text-sky-100">
+            <span class="w-2 h-2 rounded-full bg-cms-accent shrink-0"></span>
             <span data-cms-text="site_tagline">SEMNAS RISTEK 2027 &bull; Sabtu, 24 Juli 2027 (Daring / Zoom
               Meeting)</span>
           </div>
 
-          <div class="space-y-3">
-            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-normal leading-tight"
+          <div class="space-y-2 sm:space-y-3">
+            <h1 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-normal leading-tight"
               data-cms-text="site_name">
               Semnas Ristek SI
             </h1>
-            <p class="text-lg sm:text-2xl font-bold text-cms-accent tracking-normal leading-snug">
+            <p class="text-base sm:text-2xl font-bold text-cms-accent tracking-normal leading-snug">
               &ldquo;DATA INTELLIGENCE FOR THE FUTURE&rdquo;
             </p>
           </div>
 
-          <p class="text-sm sm:text-base text-sky-100 max-w-2xl leading-relaxed">
+          <p class="text-xs sm:text-base text-sky-100 max-w-2xl leading-relaxed">
             <strong>Transformasi Data Science, Business Intelligence, dan Sistem Pendukung Keputusan untuk Masa Depan
               Bisnis.</strong> Seminar Nasional Riset dan Inovasi Teknologi ke-11 oleh Program Studi Sistem Informasi
             FTIK UNINDRA dengan sistem <strong>Double-Blind Peer Review</strong> &amp; <strong>LoA Otomatis</strong>.
@@ -124,35 +130,35 @@
           <!-- Search Bar -->
           <form id="public-search-form" class="flex flex-col sm:flex-row gap-2.5 max-w-2xl pt-1">
             <input type="search" id="public-search-input"
-              placeholder="Cari artikel berdasarkan judul, penulis, atau kata kunci (misal: Data Science, BI, DSS)..."
-              class="flex-1 px-4 py-3 rounded-xl text-sm text-slate-900 bg-white shadow-lg focus:outline-none focus:ring-4 focus:ring-[var(--cms-accent)]/40" />
-            <button type="submit" class="px-6 py-3 rounded-xl text-sm font-bold btn-accent-cms shadow-lg shrink-0">
+              placeholder="Cari artikel berdasarkan judul, penulis, atau kata kunci..."
+              class="flex-1 px-4 py-3 rounded-xl text-xs sm:text-sm text-slate-900 bg-white shadow-lg focus:outline-none focus:ring-4 focus:ring-[var(--cms-accent)]/40" />
+            <button type="submit" class="px-6 py-3 rounded-xl text-xs sm:text-sm font-bold btn-accent-cms shadow-lg shrink-0">
               Cari Artikel
             </button>
           </form>
 
           <!-- CTA Buttons -->
-          <div class="flex flex-wrap items-center gap-3 pt-2">
+          <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-2">
             <button type="button" data-cta-submit
-              class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold btn-accent-cms">
+              class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold btn-accent-cms text-center justify-center inline-flex items-center">
               Submit Naskah Pemakalah →
             </button>
             <button type="button" data-open-participant-reg
-              class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md transition">
+              class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md transition text-center justify-center inline-flex items-center">
               Daftar Peserta Non-Pemakalah
             </button>
             <a href="https://drive.google.com/file/d/1MOYJoLXuirJcpu2_a1xYqj4bPCq7gs6c/view?usp=drivesdk"
               target="_blank" rel="noopener"
-              class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-cms-secondary hover:bg-sky-50 shadow-md transition inline-flex items-center gap-1.5">
+              class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-cms-secondary hover:bg-sky-50 shadow-md transition inline-flex items-center justify-center gap-1.5 text-center">
               <span>Unduh Proposal 2027 (PDF)</span>
             </a>
             <a data-cms-template-link href="#" target="_blank" rel="noopener"
-              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/25 text-white transition">
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/25 text-white transition inline-flex items-center justify-center text-center">
               Template (.docx)
             </a>
             <a href="https://docs.google.com/document/d/1XJAMjkpw1QpbYCVSbeiX5wZYK8l2qhtL/edit?usp=sharing&ouid=113414010477854974922&rtpof=true&sd=true"
               target="_blank" rel="noopener"
-              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/25 text-white transition">
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/25 text-white transition inline-flex items-center justify-center text-center">
               Download Surat Pernyataan Originalitas SEMNAS 2027
             </a>
           </div>
@@ -160,19 +166,24 @@
 
         <!-- Ringkasan Statistik & Countdown 2027 -->
         <div class="lg:col-span-4">
-          <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 space-y-5 shadow-2xl">
-            <div class="flex items-center gap-3.5">
-              <img data-cms-logo src="assets/img/logo-unindra.png" alt="Logo"
-                class="w-14 h-14 object-contain bg-white rounded-xl p-1.5" />
-              <div>
-                <div class="text-xs uppercase tracking-wider text-sky-200 font-bold">SEMNAS RISTEK 2027</div>
+          <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-2xl">
+            <div class="flex items-center gap-3">
+              <div class="flex items-center gap-2 bg-white rounded-xl px-2.5 py-1.5 shadow-sm shrink-0">
+                <img data-cms-logo src="assets/img/logo-unindra.png" alt="Logo UNINDRA"
+                  class="w-9 h-9 sm:w-11 sm:h-11 object-contain" />
+                <span class="w-px h-7 bg-slate-200"></span>
+                <img src="assets/img/logo-prodi-si.png" alt="Logo Prodi Sistem Informasi"
+                  class="h-7 sm:h-9 w-auto object-contain" />
+              </div>
+              <div class="min-w-0">
+                <div class="text-[11px] sm:text-xs uppercase tracking-wider text-sky-200 font-bold">SEMNAS RISTEK 2027</div>
                 <div class="text-sm font-extrabold text-white">Sabtu, 24 Juli 2027</div>
                 <div class="text-[11px] text-amber-200 font-semibold">08:00 - 16:00 WIB &bull; Zoom Meeting</div>
               </div>
             </div>
 
             <!-- Live Countdown -->
-            <div class="bg-slate-950/35 border border-white/15 rounded-xl p-3.5 text-center">
+            <div class="bg-slate-950/35 border border-white/15 rounded-xl p-3 sm:p-3.5 text-center">
               <div class="text-[10px] uppercase tracking-widest text-sky-200 font-bold mb-1">Menuju Hari Pelaksanaan
               </div>
               <div id="semnas-countdown" class="text-sm sm:text-base font-extrabold text-cms-accent font-mono">
@@ -180,18 +191,18 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-3 text-center">
-              <div class="bg-white/10 rounded-xl p-3">
-                <div id="hero-stat-articles" class="text-2xl font-extrabold text-cms-accent">0</div>
-                <div class="text-[11px] text-sky-100">Artikel</div>
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 text-center">
+              <div class="bg-white/10 rounded-xl p-2.5 sm:p-3">
+                <div id="hero-stat-articles" class="text-xl sm:text-2xl font-extrabold text-cms-accent">0</div>
+                <div class="text-[10px] sm:text-[11px] text-sky-100">Artikel</div>
               </div>
-              <div class="bg-white/10 rounded-xl p-3">
-                <div id="hero-stat-issues" class="text-2xl font-extrabold text-cms-accent">0</div>
-                <div class="text-[11px] text-sky-100">Edisi</div>
+              <div class="bg-white/10 rounded-xl p-2.5 sm:p-3">
+                <div id="hero-stat-issues" class="text-xl sm:text-2xl font-extrabold text-cms-accent">0</div>
+                <div class="text-[10px] sm:text-[11px] text-sky-100">Edisi</div>
               </div>
-              <div class="bg-white/10 rounded-xl p-3">
-                <div id="hero-stat-team" class="text-2xl font-extrabold text-cms-accent">0</div>
-                <div class="text-[11px] text-sky-100">Tim Redaksi</div>
+              <div class="bg-white/10 rounded-xl p-2.5 sm:p-3">
+                <div id="hero-stat-team" class="text-xl sm:text-2xl font-extrabold text-cms-accent">0</div>
+                <div class="text-[10px] sm:text-[11px] text-sky-100">Tim Redaksi</div>
               </div>
             </div>
           </div>
@@ -201,7 +212,7 @@
   </section>
 
   <!-- MAIN CONTENT -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-14">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-10 sm:space-y-14">
 
     <!-- BAR NAVIGASI SAAT MODE TAB SECTION AKTIF -->
     <div id="section-tab-bar"
@@ -960,9 +971,14 @@
   <footer class="bg-cms-secondary text-sky-100 mt-14 border-t-4 border-cms-accent">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 md:grid-cols-12 gap-8">
       <div class="md:col-span-5 space-y-3">
-        <div class="flex items-center gap-3">
-          <img data-cms-logo src="assets/img/logo-unindra.png" alt="Logo"
-            class="w-12 h-12 object-contain bg-white rounded-xl p-1" />
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="flex items-center gap-2 bg-white rounded-xl px-2.5 py-1.5 shadow-sm shrink-0">
+            <img data-cms-logo src="assets/img/logo-unindra.png" alt="Logo UNINDRA"
+              class="w-9 h-9 object-contain" />
+            <span class="w-px h-6 bg-slate-200"></span>
+            <img src="assets/img/logo-prodi-si.png" alt="Logo Prodi Sistem Informasi"
+              class="h-7 w-auto object-contain" />
+          </div>
           <div>
             <div class="font-extrabold text-white text-sm" data-cms-text="site_name">Semnas Ristek SI</div>
             <div class="text-xs text-sky-200" data-cms-text="institution_name">Universitas Indraprasta PGRI (UNINDRA)
@@ -984,8 +1000,7 @@
         <div><a href="#keynote-section" class="hover:text-white">Keynote Speaker</a></div>
         <div><a href="#timeline-section" class="hover:text-white">Timeline &amp; Biaya</a></div>
         <div><a href="#articles-section" class="hover:text-white">Artikel &amp; Arsip</a></div>
-        <div><a href="https://drive.google.com/file/d/1Gq8dvzl_xzkobs1PY8wPN2MpN37Fm97C/view?usp=sharing" <div><a
-              href="https://drive.google.com/file/d/1MOYJoLXuirJcpu2_a1xYqj4bPCq7gs6c/view?usp=drivesdk" target="_blank"
+        <div><a href="https://drive.google.com/file/d/1MOYJoLXuirJcpu2_a1xYqj4bPCq7gs6c/view?usp=drivesdk" target="_blank"
               rel="noopener" class="text-cms-accent font-bold hover:underline">Unduh Proposal 2027
               (PDF)</a></div>
         <div><button type="button" data-open-help class="hover:text-white underline">Pusat Bantuan &amp; FAQ</button>

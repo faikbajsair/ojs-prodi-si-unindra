@@ -22,11 +22,17 @@
   <aside id="dashboard-sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-cms-secondary text-white flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0 shadow-2xl">
     <div class="flex flex-col flex-1 overflow-y-auto">
       <!-- Brand / Logo -->
-      <div id="sidebar-brand" class="p-5 border-b border-white/10 flex items-center gap-3">
-        <img data-cms-logo src="assets/img/logo-unindra.png" alt="Logo" class="w-11 h-11 object-contain bg-white rounded-xl p-1 shrink-0" />
-        <div class="min-w-0">
-          <div class="font-extrabold text-sm text-white truncate" data-cms-text="site_name">Semnas Ristek SI</div>
-          <div class="text-[11px] text-sky-200 truncate">Dashboard Sistem OJS</div>
+      <div id="sidebar-brand" class="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="flex items-center gap-1.5 bg-white rounded-xl px-2 py-1 shadow-sm shrink-0">
+            <img data-cms-logo src="assets/img/logo-unindra.png" alt="Logo UNINDRA" class="w-8 h-8 object-contain shrink-0" />
+            <span class="w-px h-6 bg-slate-200"></span>
+            <img src="assets/img/logo-prodi-si.png" alt="Logo Prodi Sistem Informasi" class="h-6 w-auto object-contain shrink-0" />
+          </div>
+          <div class="min-w-0">
+            <div class="font-extrabold text-xs sm:text-sm text-white truncate" data-cms-text="site_name">Semnas Ristek SI</div>
+            <div class="text-[10px] sm:text-[11px] text-sky-200 truncate">Dashboard Sistem OJS</div>
+          </div>
         </div>
       </div>
 
@@ -68,11 +74,11 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <button type="button" id="btn-start-tour" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-cms-secondary text-cms-secondary hover:bg-cms-primary-soft transition">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" id="btn-start-tour" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border border-cms-secondary text-cms-secondary hover:bg-cms-primary-soft transition whitespace-nowrap">
           Tur Panduan
         </button>
-        <button type="button" id="btn-open-help" class="px-3.5 py-1.5 rounded-xl text-xs font-bold btn-accent-cms">
+        <button type="button" id="btn-open-help" class="px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold btn-accent-cms whitespace-nowrap">
           ? Bantuan
         </button>
       </div>

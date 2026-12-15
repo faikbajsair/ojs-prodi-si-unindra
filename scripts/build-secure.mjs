@@ -100,6 +100,10 @@ async function main() {
     path.join(DIST, 'assets/img/logo-unindra.png')
   );
   copyFileSafe(
+    path.join(ROOT, 'assets/img/logo-prodi-si.png'),
+    path.join(DIST, 'assets/img/logo-prodi-si.png')
+  );
+  copyFileSafe(
     path.join(ROOT, 'assets/img/logo-unindra-default.svg'),
     path.join(DIST, 'assets/img/logo-unindra-default.svg')
   );
