@@ -129,6 +129,24 @@ async function main() {
     }
   }
 
+  // 1b. Copy cPanel OAI-PMH 2.0, SSR Google Scholar Meta, PDF Streamer & CrossRef/JATS XML endpoints
+  const cpanelSrc = path.join(ROOT, 'cpanel-public');
+  if (fs.existsSync(cpanelSrc)) {
+    const copyDirRecursive = (srcDir, destDir) => {
+      for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+        const srcPath = path.join(srcDir, entry.name);
+        const destPath = path.join(destDir, entry.name);
+        if (entry.isDirectory()) {
+          copyDirRecursive(srcPath, destPath);
+        } else {
+          copyFileSafe(srcPath, destPath);
+        }
+      }
+    };
+    copyDirRecursive(cpanelSrc, DIST);
+    console.log('✓ Endpoint OAI-PMH 2.0, SSR Article, PDF & XML disalin ke dist/');
+  }
+
   // 2. Minify CSS
   await minifyCss(
     path.join(ROOT, 'assets/css/style.css'),

@@ -1239,10 +1239,11 @@ function handleGetDashboardData_(token) {
   const isEditorial = EDITORIAL_ROLES.indexOf(currentUser.role) !== -1;
   const isCoordinator = COORDINATOR_ROLES.indexOf(currentUser.role) !== -1;
   const isAdmin = ADMIN_ROLES.indexOf(currentUser.role) !== -1;
+  const isAssessor = currentUser.role === 'assessor' || currentUser.role === 'auditor';
 
   // Enrich submissions
   let submissions = [];
-  if (isEditorial) {
+  if (isEditorial || isAssessor) {
     submissions = allSubmissions.map(function (s) {
       const author = userMap[s.author_id] || {};
       const editorIds = String(s.assigned_editor_id || '')
@@ -1722,6 +1723,9 @@ function handleAssignEditor_(token, payload) {
   if (!editorUser) {
     return { success: false, error: 'Akun Editor tidak ditemukan.' };
   }
+  if (String(subFound.obj.author_id || '') === editorId) {
+    return { success: false, error: 'Konflik kepentingan: Penulis tidak dapat ditugaskan sebagai Editor pada naskahnya sendiri.' };
+  }
 
   const currentIds = String(subFound.obj.assigned_editor_id || '')
     .split(',')
@@ -1818,6 +1822,15 @@ function handleAssignReviewer_(token, payload) {
     return { success: false, error: 'Naskah dan Reviewer harus dipilih.' };
   }
 
+  const subSheet = getSheet_(SHEETS.SUBMISSIONS);
+  const subFound = findRowByField_(subSheet, 'id', submissionId);
+  if (!subFound) {
+    return { success: false, error: 'Naskah tidak ditemukan.' };
+  }
+  if (String(subFound.obj.author_id || '') === reviewerId) {
+    return { success: false, error: 'Konflik kepentingan: Penulis tidak dapat ditugaskan sebagai Reviewer pada naskahnya sendiri.' };
+  }
+
   const reviewSheet = getSheet_(SHEETS.REVIEWS);
   const existing = sheetToObjects_(reviewSheet).find(function (r) {
     return r.submission_id === submissionId && r.reviewer_id === reviewerId;
@@ -1840,14 +1853,10 @@ function handleAssignReviewer_(token, payload) {
   appendObjectRow_(reviewSheet, SCHEMA.Reviews, review);
 
   // Otomatis ubah status submission menjadi under_review
-  const subSheet = getSheet_(SHEETS.SUBMISSIONS);
-  const subFound = findRowByField_(subSheet, 'id', submissionId);
-  if (subFound) {
-    updateObjectRow_(subSheet, SCHEMA.Submissions, subFound.rowIndex, Object.assign({}, subFound.obj, {
-      status: 'under_review',
-      updated_at: new Date().toISOString()
-    }));
-  }
+  updateObjectRow_(subSheet, SCHEMA.Submissions, subFound.rowIndex, Object.assign({}, subFound.obj, {
+    status: 'under_review',
+    updated_at: new Date().toISOString()
+  }));
 
   appendLog_(user.id, 'ASSIGN_REVIEWER', 'Menugaskan reviewer ' + reviewerId + ' untuk ' + submissionId);
 

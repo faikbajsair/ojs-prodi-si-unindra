@@ -1,0 +1,32 @@
+Options -Indexes
+RewriteEngine On
+
+# Paksa HTTPS di produksi
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Lindungi folder internal inc/
+RewriteRule ^inc/ - [F,L]
+
+# OAI-PMH 2.0 Endpoint (/oai)
+RewriteRule ^oai/?$ oai.php [L,QSA]
+
+# SSR Article Landing Page (/article/<id>) untuk Google Scholar & Citation Managers
+RewriteRule ^article/([A-Za-z0-9_-]+)/?$ article.php?id=$1 [L,QSA]
+
+# Same-Domain Direct PDF Endpoint (/pdf/<id>.pdf) untuk Google Scholar crawler
+RewriteRule ^pdf/([A-Za-z0-9_-]+)\.pdf$ pdf.php?id=$1 [L,QSA]
+
+# CrossRef & JATS XML Export Endpoints
+RewriteRule ^xml/crossref/([A-Za-z0-9_-]+)/?$ xml-export.php?type=crossref&id=$1 [L,QSA]
+RewriteRule ^xml/crossref-issue/([A-Za-z0-9_-]+)/?$ xml-export.php?type=crossref&issue_id=$1 [L,QSA]
+RewriteRule ^xml/jats/([A-Za-z0-9_-]+)/?$ xml-export.php?type=jats&id=$1 [L,QSA]
+
+# Security Headers
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+</IfModule>
