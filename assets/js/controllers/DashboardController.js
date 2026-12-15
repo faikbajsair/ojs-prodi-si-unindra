@@ -335,6 +335,10 @@ class DashboardController {
             <input type="file" id="rev-file-input" accept=".doc,.docx,.pdf" class="w-full text-xs border border-slate-300 rounded-xl p-2 bg-slate-50" />
             <input type="url" name="file_manuscript_url" id="rev-file-url" value="${UiComponents.escapeHtml(sub.file_manuscript_url || '')}" placeholder="Atau tempel URL Google Drive revisi" class="w-full mt-2 px-3.5 py-2 rounded-xl border border-slate-300 text-xs" />
           </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Perbaikan untuk Editor / Reviewer (Opsional)</label>
+            <textarea name="revision_note" rows="2" placeholder="Ringkas bagian yang telah diperbaiki sesuai komentar..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
+          </div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" id="cancel-rev-btn" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700">Batal</button>
             <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold btn-accent-cms">Kirim Revisi ke Redaksi</button>
@@ -367,7 +371,8 @@ class DashboardController {
               id: sub.id,
               title: fd.get('title'),
               abstract: fd.get('abstract'),
-              file_manuscript_url: fd.get('file_manuscript_url')
+              file_manuscript_url: fd.get('file_manuscript_url'),
+              revision_note: fd.get('revision_note')
             });
             UiComponents.closeModal();
             UiComponents.showToast('Revisi naskah berhasil dikirim!', 'success');
@@ -535,6 +540,7 @@ class DashboardController {
             </div>
             ${r.comments_to_editor ? `<div class="text-slate-600 mt-1"><strong>Untuk Editor:</strong> ${UiComponents.escapeHtml(r.comments_to_editor)}</div>` : ''}
             ${r.comments_to_author ? `<div class="text-slate-600 mt-0.5"><strong>Untuk Penulis:</strong> ${UiComponents.escapeHtml(r.comments_to_author)}</div>` : ''}
+            ${r.review_file_url ? `<div class="mt-1"><a href="${UiComponents.escapeHtml(r.review_file_url)}" target="_blank" class="underline font-bold text-amber-800">📎 File Komentar Reviewer ↗</a></div>` : ''}
           </div>`
           )
           .join('')
@@ -576,6 +582,12 @@ class DashboardController {
             <textarea name="editor_notes" rows="2" placeholder="Misal: Perbaiki format sitasi IEEE / Minor revision pada metodologi..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">${UiComponents.escapeHtml(sub.editor_notes || '')}</textarea>
           </div>
 
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Unggah File Komentar / Revisi Editor ke Pemakalah (.docx / .pdf, Opsional)</label>
+            <input type="file" id="ed-file-input" accept=".doc,.docx,.pdf" class="w-full text-xs border border-slate-300 rounded-xl p-2 bg-slate-50" />
+            <input type="url" name="editor_file_url" id="ed-file-url" value="${UiComponents.escapeHtml(sub.editor_file_url || '')}" placeholder="URL file revisi/komentar Editor (otomatis terkirim ke Pemakalah)" class="w-full mt-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold text-slate-700 mb-1">Terbitkan pada Volume / Issue</label>
@@ -609,6 +621,20 @@ class DashboardController {
       `,
       onMount: (root) => {
         root.querySelector('#cancel-ed-btn').addEventListener('click', () => UiComponents.closeModal());
+        root.querySelector('#ed-file-input').addEventListener('change', async (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          UiComponents.setLoading(true, 'Mengunggah file komentar Editor ke Drive...');
+          try {
+            const up = await JournalModel.uploadFile(f, 'reviews');
+            root.querySelector('#ed-file-url').value = up.url;
+            UiComponents.showToast('File komentar Editor berhasil diunggah!', 'success');
+          } catch (err) {
+            UiComponents.showToast(err.message, 'error');
+          } finally {
+            UiComponents.setLoading(false);
+          }
+        });
         root.querySelector('#pub-pdf-input').addEventListener('change', async (e) => {
           const f = e.target.files[0];
           if (!f) return;
@@ -637,6 +663,7 @@ class DashboardController {
               pages: fd.get('pages'),
               doi: fd.get('doi'),
               editor_notes: fd.get('editor_notes'),
+              editor_file_url: fd.get('editor_file_url'),
               file_published_pdf_url: fd.get('file_published_pdf_url')
             });
             UiComponents.closeModal();
@@ -648,6 +675,142 @@ class DashboardController {
             UiComponents.setLoading(false);
           }
         });
+      }
+    });
+  }
+
+  openDiscussionModal(submissionId, defaultTab = 'history') {
+    const sub = (this.data.submissions || []).find((s) => s.id === submissionId);
+    const revItem = (this.data.reviews || []).find((r) => r.submission_id === submissionId);
+    if (!sub && !revItem) return;
+
+    const title = sub ? sub.title : revItem.manuscript_title;
+    const allDisc = (sub ? sub.discussions : revItem.discussions) || [];
+    const role = this.data.user?.role || 'author';
+    const isReviewerOnly = role === 'reviewer' && !sub;
+    let activeTab = isReviewerOnly && defaultTab === 'editor' ? 'reviewer' : defaultTab;
+
+    const renderChannelList = (channel) => {
+      const list = allDisc.filter((d) => d.channel === channel);
+      if (!list.length) {
+        return `<div class="py-6 text-center text-xs text-slate-400">Belum ada catatan atau pesan pada bagian ini.</div>`;
+      }
+      return list
+        .map(
+          (d) => `
+          <div class="p-3 rounded-xl border ${d.sender_role === 'author' ? 'bg-sky-50/70 border-sky-200' : d.sender_role === 'reviewer' ? 'bg-amber-50/70 border-amber-200' : 'bg-slate-50 border-slate-200'} text-xs space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-cms-secondary">${UiComponents.escapeHtml(d.sender_label || d.sender_role)}</span>
+              <span class="text-[10px] text-slate-500">${UiComponents.formatDate(d.created_at)}</span>
+            </div>
+            <p class="text-slate-700 leading-relaxed whitespace-pre-line">${UiComponents.escapeHtml(d.message)}</p>
+            ${d.attachment_url ? `<div><a href="${UiComponents.escapeHtml(d.attachment_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-cms-secondary font-bold hover:bg-slate-100">📎 Buka File Lampiran ↗</a></div>` : ''}
+          </div>`
+        )
+        .join('');
+    };
+
+    const buildBody = () => `
+      <div class="space-y-4">
+        <div class="p-3 rounded-xl bg-cms-primary-soft border border-cms-primary-soft text-xs font-bold text-cms-secondary">
+          ${UiComponents.escapeHtml(title)} <span class="font-mono text-[10px] text-slate-500">(${UiComponents.escapeHtml(submissionId)})</span>
+        </div>
+
+        <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+          <button type="button" data-disc-tab="history" class="px-3 py-1.5 rounded-lg text-xs font-bold ${activeTab === 'history' ? 'btn-primary-cms' : 'bg-slate-100 text-slate-700'}">
+            📜 Riwayat Proses Revisi (${allDisc.filter((d) => d.channel === 'history').length})
+          </button>
+          ${!isReviewerOnly ? `
+            <button type="button" data-disc-tab="editor" class="px-3 py-1.5 rounded-lg text-xs font-bold ${activeTab === 'editor' ? 'btn-primary-cms' : 'bg-slate-100 text-slate-700'}">
+              💬 Pemakalah ↔ Editor (${allDisc.filter((d) => d.channel === 'editor').length})
+            </button>
+          ` : ''}
+          <button type="button" data-disc-tab="reviewer" class="px-3 py-1.5 rounded-lg text-xs font-bold ${activeTab === 'reviewer' ? 'btn-primary-cms' : 'bg-slate-100 text-slate-700'}">
+            🔒 Pemakalah ↔ Reviewer (${allDisc.filter((d) => d.channel === 'reviewer').length})
+          </button>
+        </div>
+
+        <div id="disc-messages-box" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+          ${renderChannelList(activeTab)}
+        </div>
+
+        ${activeTab !== 'history' ? `
+          <form id="form-post-discussion" class="pt-3 border-t border-slate-200 space-y-2.5">
+            <textarea name="message" rows="2" required placeholder="Tulis pesan diskusi atau tanggapan revisi di sini..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                <input type="file" id="disc-file-input" accept=".doc,.docx,.pdf" class="text-[11px] max-w-[210px]" />
+                <input type="hidden" name="attachment_url" id="disc-file-url" value="" />
+              </div>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold btn-accent-cms">Kirim Pesan →</button>
+            </div>
+          </form>
+        ` : ''}
+      </div>
+    `;
+
+    UiComponents.openModal({
+      title: `Riwayat Revisi & Diskusi (${submissionId})`,
+      size: 'max-w-2xl',
+      bodyHtml: buildBody(),
+      onMount: (root) => {
+        const bindInner = () => {
+          root.querySelectorAll('[data-disc-tab]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              activeTab = btn.dataset.discTab;
+              root.querySelector('#modal-body').innerHTML = buildBody();
+              bindInner();
+            });
+          });
+
+          const fileIn = root.querySelector('#disc-file-input');
+          if (fileIn) {
+            fileIn.addEventListener('change', async (e) => {
+              const f = e.target.files[0];
+              if (!f) return;
+              UiComponents.setLoading(true, 'Mengunggah lampiran diskusi...');
+              try {
+                const up = await JournalModel.uploadFile(f, 'reviews');
+                root.querySelector('#disc-file-url').value = up.url;
+                UiComponents.showToast('Lampiran diskusi terunggah!', 'success');
+              } catch (err) {
+                UiComponents.showToast(err.message, 'error');
+              } finally {
+                UiComponents.setLoading(false);
+              }
+            });
+          }
+
+          const form = root.querySelector('#form-post-discussion');
+          if (form) {
+            form.addEventListener('submit', async (e) => {
+              e.preventDefault();
+              const fd = new FormData(form);
+              UiComponents.setLoading(true, 'Mengirim pesan diskusi...');
+              try {
+                const res = await JournalModel.postDiscussion({
+                  submission_id: submissionId,
+                  channel: activeTab,
+                  review_id: revItem ? revItem.id : '',
+                  message: fd.get('message'),
+                  attachment_url: fd.get('attachment_url')
+                });
+                if (res.data) {
+                  allDisc.push(res.data);
+                }
+                UiComponents.showToast('Pesan diskusi terkirim!', 'success');
+                root.querySelector('#modal-body').innerHTML = buildBody();
+                bindInner();
+                this.loadDashboardData();
+              } catch (err) {
+                UiComponents.showToast(err.message, 'error');
+              } finally {
+                UiComponents.setLoading(false);
+              }
+            });
+          }
+        };
+        bindInner();
       }
     });
   }
@@ -1230,6 +1393,12 @@ class DashboardController {
       const assignEditorBtn = e.target.closest('[data-open-assign-editor]');
       if (assignEditorBtn) {
         this.openAssignEditorModal(assignEditorBtn.dataset.openAssignEditor);
+        return;
+      }
+
+      const discBtn = e.target.closest('[data-open-discussion]');
+      if (discBtn) {
+        this.openDiscussionModal(discBtn.dataset.openDiscussion, discBtn.dataset.discussionTab || 'history');
         return;
       }
 

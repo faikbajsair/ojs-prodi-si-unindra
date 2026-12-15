@@ -66,17 +66,17 @@ export class DashboardView {
 
     const kpiCards = isEditorial
       ? [
-          ['Total Naskah Masuk', stats.total_submissions, 'bg-sky-50 text-sky-800 border-sky-200'],
-          ['Sedang Direview', stats.under_review, 'bg-amber-50 text-amber-800 border-amber-200'],
-          ['Terpublikasi', stats.published, 'bg-emerald-50 text-emerald-800 border-emerald-200'],
-          ['Total Pengguna', stats.total_users, 'bg-indigo-50 text-indigo-800 border-indigo-200']
-        ]
+        ['Total Naskah Masuk', stats.total_submissions, 'bg-sky-50 text-sky-800 border-sky-200'],
+        ['Sedang Direview', stats.under_review, 'bg-amber-50 text-amber-800 border-amber-200'],
+        ['Terpublikasi', stats.published, 'bg-emerald-50 text-emerald-800 border-emerald-200'],
+        ['Total Pengguna', stats.total_users, 'bg-indigo-50 text-indigo-800 border-indigo-200']
+      ]
       : [
-          ['Naskah Saya', mySubs.length, 'bg-sky-50 text-sky-800 border-sky-200'],
-          ['Diterima / Terbit', mySubs.filter((s) => ['accepted', 'published'].includes(s.status)).length, 'bg-emerald-50 text-emerald-800 border-emerald-200'],
-          ['Perlu Revisi', mySubs.filter((s) => s.status === 'revision_required').length, 'bg-orange-50 text-orange-800 border-orange-200'],
-          ['Tugas Review Aktif', myPendingReviews.length, 'bg-amber-50 text-amber-800 border-amber-200']
-        ];
+        ['Naskah Saya', mySubs.length, 'bg-sky-50 text-sky-800 border-sky-200'],
+        ['Diterima / Terbit', mySubs.filter((s) => ['accepted', 'published'].includes(s.status)).length, 'bg-emerald-50 text-emerald-800 border-emerald-200'],
+        ['Perlu Revisi', mySubs.filter((s) => s.status === 'revision_required').length, 'bg-orange-50 text-orange-800 border-orange-200'],
+        ['Tugas Review Aktif', myPendingReviews.length, 'bg-amber-50 text-amber-800 border-amber-200']
+      ];
 
     return `
       <div class="space-y-6">
@@ -95,25 +95,24 @@ export class DashboardView {
             <button type="button" data-quick-nav="author-submit" class="px-4 py-2.5 rounded-xl text-xs font-bold btn-accent-cms">
               + Submit Naskah Baru
             </button>
-            ${
-              isEditorial
-                ? `<button type="button" data-quick-nav="editorial-submissions" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition">Kelola Editorial</button>`
-                : ''
-            }
+            ${isEditorial
+        ? `<button type="button" data-quick-nav="editorial-submissions" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition">Kelola Editorial</button>`
+        : ''
+      }
           </div>
         </div>
 
         <!-- KPI Stats -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
           ${kpiCards
-            .map(
-              ([label, val, cls]) => `
+        .map(
+          ([label, val, cls]) => `
             <div class="academic-card p-5 border ${cls}">
               <div class="text-xs font-bold uppercase tracking-wider opacity-80">${label}</div>
               <div class="text-3xl font-extrabold mt-2">${val}</div>
             </div>`
-            )
-            .join('')}
+        )
+        .join('')}
         </div>
 
         <!-- Quick Status & Activity Logs -->
@@ -123,14 +122,13 @@ export class DashboardView {
               <h3 class="font-bold text-cms-secondary">Naskah Terbaru</h3>
               <button type="button" data-quick-nav="${isEditorial ? 'editorial-submissions' : 'author-submissions'}" class="text-xs font-bold text-cms-secondary underline">Lihat Semua</button>
             </div>
-            ${
-              submissions.length === 0
-                ? `<p class="text-xs text-slate-500 py-4 text-center">Belum ada naskah.</p>`
-                : `<div class="space-y-2.5">
+            ${submissions.length === 0
+        ? `<p class="text-xs text-slate-500 py-4 text-center">Belum ada naskah.</p>`
+        : `<div class="space-y-2.5">
                     ${submissions
-                      .slice(0, 4)
-                      .map(
-                        (s) => `
+          .slice(0, 4)
+          .map(
+            (s) => `
                       <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start justify-between gap-3">
                         <div class="min-w-0">
                           <div class="text-xs font-bold text-slate-800 line-clamp-1">${UiComponents.escapeHtml(s.title)}</div>
@@ -138,28 +136,26 @@ export class DashboardView {
                         </div>
                         <div class="shrink-0">${UiComponents.renderStatusBadge(s.status)}</div>
                       </div>`
-                      )
-                      .join('')}
+          )
+          .join('')}
                   </div>`
-            }
+      }
           </div>
 
           <div class="academic-card p-5 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <h3 class="font-bold text-cms-secondary">${logs && logs.length ? 'Aktivitas Pengguna Terbaru' : 'Panduan Cepat Pengguna'}</h3>
-              ${
-                logs && logs.length
-                  ? `<button type="button" data-quick-nav="admin-logs" class="text-xs font-bold text-cms-secondary underline">Monitor Lengkap →</button>`
-                  : ''
-              }
+              ${logs && logs.length
+        ? `<button type="button" data-quick-nav="admin-logs" class="text-xs font-bold text-cms-secondary underline">Monitor Lengkap →</button>`
+        : ''
+      }
             </div>
-            ${
-              logs && logs.length
-                ? `<div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+            ${logs && logs.length
+        ? `<div class="space-y-2 max-h-64 overflow-y-auto pr-1">
                     ${logs
-                      .slice(0, 6)
-                      .map(
-                        (l) => `
+          .slice(0, 6)
+          .map(
+            (l) => `
                       <div class="text-xs p-2.5 rounded-lg bg-slate-50 border border-slate-100 space-y-1">
                         <div class="flex items-center justify-between gap-2">
                           <div class="flex items-center gap-1.5 min-w-0">
@@ -170,17 +166,16 @@ export class DashboardView {
                         </div>
                         <div class="text-slate-600 line-clamp-2">${UiComponents.escapeHtml(l.details)}</div>
                       </div>`
-                      )
-                      .join('')}
+          )
+          .join('')}
                   </div>`
-                : this._renderRoleWorkflowGuide(user.role)
-            }
+        : this._renderRoleWorkflowGuide(user.role)
+      }
           </div>
         </div>
 
-        ${
-          logs && logs.length
-            ? `<div class="academic-card p-5 sm:p-6 space-y-4">
+        ${logs && logs.length
+        ? `<div class="academic-card p-5 sm:p-6 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 class="font-bold text-cms-secondary text-base">Panduan Tahapan Alur Kerja OJS (Penulis Submit → Selesai)</h3>
@@ -190,8 +185,8 @@ export class DashboardView {
                 </div>
                 ${this._renderRoleWorkflowGuide(user.role, true)}
               </div>`
-            : ''
-        }
+        : ''
+      }
       </div>
     `;
   }
@@ -202,21 +197,21 @@ export class DashboardView {
 
     const steps = isEditorial
       ? [
-          ['1. Pemakalah Submit Makalah', 'Pemakalah mendaftar & mengirim naskah (.docx/.pdf) lewat Wizard 3 Langkah. Status awal: Submitted.', 'bg-sky-50 border-sky-200 text-sky-900', ''],
-          ['2. Manajemen Editor Cek Turnitin (≤ 30%)', 'Manajemen Editor menerima notifikasi pertama, memeriksa template & Turnitin (≤ 30%), lalu memberi info Revision / Rejected / Accepted.', 'bg-amber-50 border-amber-200 text-amber-900', 'editorial-submissions'],
-          ['3. Pembayaran Pemakalah & Verifikasi', 'Jika Accepted, Pemakalah transfer ke Bank Mandiri 1290004012353 (a.n. Dwi Marlina) & unggah bukti. Sekprodi / Kaprodi verifikasi Lunas.', 'bg-indigo-50 border-indigo-200 text-indigo-900', 'admin-payments'],
-          ['4. Manajemen Editor Pilih Editor', 'Setelah bayar diterima, Manajemen Editor memilih Editor (+ Editor). Editor me-review & memberi komentar revisi/minor ke Pemakalah.', 'bg-violet-50 border-violet-200 text-violet-900', 'editorial-submissions'],
-          ['5. Editor Undang Reviewer', 'Editor mengundang Reviewer (+ Reviewer) sesuai bidang ilmu untuk menelaah substansi, metodologi, & memberi rekomendasi.', 'bg-orange-50 border-orange-200 text-orange-900', 'editorial-submissions'],
-          ['6. Finalisasi, LoA, Publish & Sertifikat', 'Setelah revisi selesai/Accepted, Editor konfirmasi ke Pemakalah, Kaprodi/Sekprodi terbitkan LoA, Editor Publish ke Vol. 11 & kirim Sertifikat.', 'bg-emerald-50 border-emerald-200 text-emerald-900', 'editorial-issues']
-        ]
+        ['1. Pemakalah Submit Makalah', 'Pemakalah mendaftar & mengirim naskah (.docx/.pdf) lewat Wizard 3 Langkah. Status awal: Submitted.', 'bg-sky-50 border-sky-200 text-sky-900', ''],
+        ['2. Manajemen Editor Cek Turnitin (≤ 30%)', 'Manajemen Editor menerima notifikasi pertama, memeriksa template & Turnitin (≤ 30%), lalu memberi info Revision / Rejected / Accepted.', 'bg-amber-50 border-amber-200 text-amber-900', 'editorial-submissions'],
+        ['3. Pembayaran Pemakalah & Verifikasi', 'Jika Accepted, Pemakalah transfer ke Bank Mandiri 1290004012353 (a.n. Dwi Marlina) & unggah bukti. Sekprodi / Kaprodi verifikasi Lunas.', 'bg-indigo-50 border-indigo-200 text-indigo-900', 'admin-payments'],
+        ['4. Manajemen Editor Pilih Editor', 'Setelah bayar diterima, Manajemen Editor memilih Editor (+ Editor). Editor me-review & memberi komentar revisi/minor ke Pemakalah.', 'bg-violet-50 border-violet-200 text-violet-900', 'editorial-submissions'],
+        ['5. Editor Undang Reviewer', 'Editor mengundang Reviewer (+ Reviewer) sesuai bidang ilmu untuk menelaah substansi, metodologi, & memberi rekomendasi.', 'bg-orange-50 border-orange-200 text-orange-900', 'editorial-submissions'],
+        ['6. Finalisasi, LoA, Publish & Sertifikat', 'Setelah revisi selesai/Accepted, Editor konfirmasi ke Pemakalah, Kaprodi/Sekprodi terbitkan LoA, Editor Publish ke Vol. 11 & kirim Sertifikat.', 'bg-emerald-50 border-emerald-200 text-emerald-900', 'editorial-issues']
+      ]
       : isReviewer
-      ? [
+        ? [
           ['1. Undangan dari Editor', 'Editor mengundang Anda untuk menelaah naskah secara Double-Blind sesuai bidang keahlian.', 'bg-sky-50 border-sky-200 text-sky-900', ''],
           ['2. Buka Menu "Tugas Review (Double-Blind)"', 'Klik menu "Tugas Review (Double-Blind)" di sidebar kiri. Naskah tampil tanpa identitas penulis (anonim).', 'bg-amber-50 border-amber-200 text-amber-900', 'reviewer-queue'],
           ['3. Telaah Substansi & Isi Rekomendasi', 'Periksa substansi, metodologi, kebaruan & referensi, lalu berikan komentar dan rekomendasi (Diterima / Revisi / Ditolak) kepada Editor.', 'bg-indigo-50 border-indigo-200 text-indigo-900', 'reviewer-queue'],
           ['4. Kirim Hasil Review & E-Sertifikat', 'Hasil review diteruskan kembali ke Editor, dan tombol "Unduh E-Sertifikat Reviewer (PDF)" langsung aktif otomatis!', 'bg-emerald-50 border-emerald-200 text-emerald-900', 'reviewer-queue']
         ]
-      : [
+        : [
           ['1. Submit Makalah', 'Gunakan Wizard 3 langkah di menu "Submit Naskah Baru" sesuai template resmi.', 'bg-cms-primary-soft border-cms-primary-soft text-cms-secondary', 'author-submit'],
           ['2. Cek Turnitin (≤ 30%) & Bayar APC', 'Koordinator Editor memeriksa template & Turnitin (≤ 30%). Jika Accepted, unggah bukti bayar APC di "Naskah Saya & LoA".', 'bg-slate-50 border-slate-200 text-slate-800', 'author-submissions'],
           ['3. Review Editor & Reviewer (Revisi)', 'Setelah pembayaran diverifikasi, Editor & Reviewer memeriksa naskah. Jika ada catatan revisi/minor, unggah file revisi di kartu naskah.', 'bg-orange-50 border-orange-200 text-orange-900', 'author-submissions'],
@@ -227,21 +222,20 @@ export class DashboardView {
       return `
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
           ${steps
-            .map(
-              ([title, desc, cls, nav]) => `
+          .map(
+            ([title, desc, cls, nav]) => `
             <div class="p-3.5 rounded-xl border ${cls} flex flex-col justify-between gap-2">
               <div>
                 <div class="font-bold mb-1">${title}</div>
                 <p class="opacity-90 leading-relaxed">${desc}</p>
               </div>
-              ${
-                nav
-                  ? `<button type="button" data-quick-nav="${nav}" class="self-start text-[11px] font-bold underline mt-1">Buka Menu →</button>`
-                  : ''
+              ${nav
+                ? `<button type="button" data-quick-nav="${nav}" class="self-start text-[11px] font-bold underline mt-1">Buka Menu →</button>`
+                : ''
               }
             </div>`
-            )
-            .join('')}
+          )
+          .join('')}
         </div>
       `;
     }
@@ -249,18 +243,17 @@ export class DashboardView {
     return `
       <ul class="space-y-2.5 text-xs">
         ${steps
-          .map(
-            ([title, desc, cls, nav]) => `
+        .map(
+          ([title, desc, cls, nav]) => `
           <li class="p-3 rounded-xl border ${cls} flex items-start justify-between gap-2">
             <div><strong>${title}:</strong> ${desc}</div>
-            ${
-              nav
-                ? `<button type="button" data-quick-nav="${nav}" class="shrink-0 text-[11px] font-bold underline">Buka →</button>`
-                : ''
+            ${nav
+              ? `<button type="button" data-quick-nav="${nav}" class="shrink-0 text-[11px] font-bold underline">Buka →</button>`
+              : ''
             }
           </li>`
-          )
-          .join('')}
+        )
+        .join('')}
       </ul>
     `;
   }
@@ -388,12 +381,12 @@ export class DashboardView {
         </div>
 
         ${mySubs
-          .map((sub) => {
-            const canLoA = ['accepted', 'published'].includes(sub.status);
-            const canRevise = ['revision_required', 'desk_eval', 'submitted'].includes(sub.status);
-            const reviews = sub.reviews || [];
+        .map((sub) => {
+          const canLoA = ['accepted', 'published'].includes(sub.status);
+          const canRevise = ['revision_required', 'desk_eval', 'submitted'].includes(sub.status);
+          const reviews = sub.reviews || [];
 
-            return `
+          return `
               <div class="academic-card p-5 sm:p-6 space-y-4">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                   <div class="space-y-1 flex-1 min-w-[240px]">
@@ -407,31 +400,29 @@ export class DashboardView {
                     <p class="text-xs text-slate-500">Dikirim: ${UiComponents.formatDate(sub.created_at)} &bull; Diperbarui: ${UiComponents.formatDate(sub.updated_at)}</p>
                   </div>
                   <div class="flex flex-wrap items-center gap-2">
-                    ${
-                      sub.file_manuscript_url
-                        ? `<a href="${UiComponents.escapeHtml(sub.file_manuscript_url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-100">Lihat Naskah</a>`
-                        : ''
-                    }
-                    ${
-                      canRevise
-                        ? `<button type="button" data-open-revision="${UiComponents.escapeHtml(sub.id)}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-orange-500 text-white hover:bg-orange-600">Unggah Revisi</button>`
-                        : ''
-                    }
-                    ${
-                      sub.payment_proof_url
-                        ? `<a href="${UiComponents.escapeHtml(sub.payment_proof_url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100">Bukti Bayar</a>`
-                        : ''
-                    }
-                    ${
-                      sub.payment_status !== 'lunas'
-                        ? `<button type="button" data-upload-payment-proof="${UiComponents.escapeHtml(sub.id)}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700">Upload Bukti Bayar</button>`
-                        : ''
-                    }
-                    ${
-                      canLoA
-                        ? `<button type="button" data-download-loa="${UiComponents.escapeHtml(sub.id)}" class="px-4 py-1.5 rounded-lg text-xs font-bold btn-accent-cms">Unduh LoA Resmi (PDF)</button>`
-                        : ''
-                    }
+                    ${sub.file_manuscript_url
+              ? `<a href="${UiComponents.escapeHtml(sub.file_manuscript_url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-100">Lihat Naskah</a>`
+              : ''
+            }
+                    ${canRevise
+              ? `<button type="button" data-open-revision="${UiComponents.escapeHtml(sub.id)}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-orange-500 text-white hover:bg-orange-600">Unggah Revisi</button>`
+              : ''
+            }
+                    ${sub.payment_proof_url
+              ? `<a href="${UiComponents.escapeHtml(sub.payment_proof_url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100">Bukti Bayar</a>`
+              : ''
+            }
+                    ${sub.payment_status !== 'lunas'
+              ? `<button type="button" data-upload-payment-proof="${UiComponents.escapeHtml(sub.id)}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700">Upload Bukti Bayar</button>`
+              : ''
+            }
+                    ${canLoA
+              ? `<button type="button" data-download-loa="${UiComponents.escapeHtml(sub.id)}" class="px-4 py-1.5 rounded-lg text-xs font-bold btn-accent-cms">Unduh LoA Resmi (PDF)</button>`
+              : ''
+            }
+                    <button type="button" data-open-discussion="${UiComponents.escapeHtml(sub.id)}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100">
+                      💬 Diskusi &amp; Riwayat Revisi (${(sub.discussions || []).length})
+                    </button>
                   </div>
                 </div>
 
@@ -440,30 +431,42 @@ export class DashboardView {
                   ${UiComponents.renderVisualStatusTracker(sub.status)}
                 </div>
 
+                <!-- Catatan & File Revisi dari Editor -->
+                ${(sub.editor_notes || sub.editor_file_url)
+              ? `<div class="border-t border-slate-100 pt-3 space-y-2">
+                        <div class="text-xs font-bold text-cms-secondary">Catatan &amp; File Revisi dari Editor:</div>
+                        <div class="p-3 rounded-xl bg-sky-50/80 border border-sky-200 text-xs space-y-2">
+                          ${sub.editor_notes ? `<p class="text-slate-700 leading-relaxed whitespace-pre-line">${UiComponents.escapeHtml(sub.editor_notes)}</p>` : ''}
+                          ${sub.editor_file_url ? `<div><a href="${UiComponents.escapeHtml(sub.editor_file_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cms-secondary text-white font-bold hover:brightness-110">📎 Unduh File Revisi / Komentar Editor ↗</a></div>` : ''}
+                        </div>
+                      </div>`
+              : ''
+            }
+
                 <!-- Catatan Reviewer (Double-Blind: identitas reviewer disembunyikan) -->
-                ${
-                  reviews.length
-                    ? `<div class="border-t border-slate-100 pt-3 space-y-2">
+                ${reviews.length
+              ? `<div class="border-t border-slate-100 pt-3 space-y-2">
                         <div class="text-xs font-bold text-cms-secondary">Catatan Mitra Bestari (Double-Blind):</div>
                         ${reviews
-                          .map(
-                            (r) => `
-                          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs space-y-1">
+                .map(
+                  (r) => `
+                          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs space-y-2">
                             <div class="flex items-center justify-between">
                               <span class="font-bold text-slate-800">${UiComponents.escapeHtml(r.reviewer_alias || 'Mitra Bestari')}</span>
                               ${UiComponents.renderRecommendationBadge(r.recommendation)}
                             </div>
-                            <p class="text-slate-700 leading-relaxed">${UiComponents.escapeHtml(r.comments_to_author || '-')}</p>
+                            <p class="text-slate-700 leading-relaxed whitespace-pre-line">${UiComponents.escapeHtml(r.comments_to_author || '-')}</p>
+                            ${r.review_file_url ? `<div><a href="${UiComponents.escapeHtml(r.review_file_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold hover:bg-amber-700">📎 Unduh File Komentar / Revisi Reviewer ↗</a></div>` : ''}
                           </div>`
-                          )
-                          .join('')}
+                )
+                .join('')}
                       </div>`
-                    : ''
-                }
+              : ''
+            }
               </div>
             `;
-          })
-          .join('')}
+        })
+        .join('')}
       </div>
     `;
   }
@@ -488,13 +491,12 @@ export class DashboardView {
           </span>
         </div>
 
-        ${
-          !myReviews.length
-            ? `<div class="academic-card p-10 text-center text-sm text-slate-500">Belum ada naskah yang ditugaskan untuk direview saat ini.</div>`
-            : myReviews
-                .map((rev) => {
-                  const isDone = rev.status === 'completed';
-                  return `
+        ${!myReviews.length
+        ? `<div class="academic-card p-10 text-center text-sm text-slate-500">Belum ada naskah yang ditugaskan untuk direview saat ini.</div>`
+        : myReviews
+          .map((rev) => {
+            const isDone = rev.status === 'completed';
+            return `
                     <div class="academic-card p-5 space-y-4">
                       <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="space-y-1 flex-1 min-w-[240px]">
@@ -509,19 +511,20 @@ export class DashboardView {
                           <p class="text-xs text-slate-500">Penulis: <span class="italic font-semibold">[Disembunyikan - Double-Blind]</span> &bull; Kata Kunci: ${UiComponents.escapeHtml(rev.manuscript_keywords)}</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                          ${
-                            rev.manuscript_file_url
-                              ? `<a href="${UiComponents.escapeHtml(rev.manuscript_file_url)}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-cms-secondary text-cms-secondary hover:bg-cms-primary-soft">Baca Naskah</a>`
-                              : ''
-                          }
+                          ${rev.manuscript_file_url
+                ? `<a href="${UiComponents.escapeHtml(rev.manuscript_file_url)}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-cms-secondary text-cms-secondary hover:bg-cms-primary-soft">Baca Naskah</a>`
+                : ''
+              }
                           <button type="button" data-open-review-form="${UiComponents.escapeHtml(rev.id)}" class="px-4 py-2 rounded-xl text-xs font-bold btn-primary-cms">
                             ${isDone ? 'Edit Penilaian' : 'Mulai / Isi Penilaian'}
                           </button>
-                          ${
-                            isDone
-                              ? `<button type="button" data-download-cert="${UiComponents.escapeHtml(rev.id)}" class="px-4 py-2 rounded-xl text-xs font-bold btn-accent-cms">Unduh E-Sertifikat</button>`
-                              : ''
-                          }
+                          <button type="button" data-open-discussion="${UiComponents.escapeHtml(rev.submission_id)}" data-discussion-tab="reviewer" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100">
+                            💬 Diskusi (${(rev.discussions || []).length})
+                          </button>
+                          ${isDone
+                ? `<button type="button" data-download-cert="${UiComponents.escapeHtml(rev.id)}" class="px-4 py-2 rounded-xl text-xs font-bold btn-accent-cms">Unduh E-Sertifikat</button>`
+                : ''
+              }
                         </div>
                       </div>
 
@@ -530,9 +533,9 @@ export class DashboardView {
                       </div>
                     </div>
                   `;
-                })
-                .join('')
-        }
+          })
+          .join('')
+      }
       </div>
     `;
   }
@@ -573,8 +576,8 @@ export class DashboardView {
               ${activeSubs.length ? `<option value="__active__" selected>Naskah Aktif / Baru (${activeSubs.length})</option>` : ''}
               <option value="" ${activeSubs.length ? '' : 'selected'}>Semua Naskah &amp; Arsip (${subs.length})</option>
               ${Object.entries(SUBMISSION_STATUS)
-                .map(([k, v]) => `<option value="${k}">${v.label}</option>`)
-                .join('')}
+        .map(([k, v]) => `<option value="${k}">${v.label}</option>`)
+        .join('')}
             </select>
           </div>
         </div>
@@ -610,7 +613,7 @@ export class DashboardView {
         const assignedEditors = Array.isArray(s.assigned_editors) && s.assigned_editors.length
           ? s.assigned_editors
           : s.assigned_editor_id
-          ? String(s.assigned_editor_id)
+            ? String(s.assigned_editor_id)
               .split(',')
               .map((eid) => eid.trim())
               .filter(Boolean)
@@ -618,18 +621,17 @@ export class DashboardView {
                 id: eid,
                 full_name: idx === 0 && s.assigned_editor_name ? s.assigned_editor_name : eid
               }))
-          : [];
+            : [];
 
         const editorList = assignedEditors
           .map(
             (ed) =>
               `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-[11px] text-indigo-900 mr-1 mb-1">
                 <span class="font-semibold">${UiComponents.escapeHtml(ed.full_name)}</span>
-                ${
-                  isCoordinator
-                    ? `<button type="button" data-remove-editor="${UiComponents.escapeHtml(s.id)}" data-editor-id="${UiComponents.escapeHtml(ed.id)}" title="Hapus Editor" class="text-rose-600 hover:text-rose-800 font-extrabold px-0.5">&times;</button>`
-                    : ''
-                }
+                ${isCoordinator
+                ? `<button type="button" data-remove-editor="${UiComponents.escapeHtml(s.id)}" data-editor-id="${UiComponents.escapeHtml(ed.id)}" title="Hapus Editor" class="text-rose-600 hover:text-rose-800 font-extrabold px-0.5">&times;</button>`
+                : ''
+              }
               </div>`
           )
           .join('');
@@ -638,14 +640,12 @@ export class DashboardView {
           .map(
             (r) =>
               `<div class="text-[11px] mb-1 flex items-center gap-1 flex-wrap">
-                <strong>${UiComponents.escapeHtml(r.reviewer_name)}</strong>: ${
-                r.status === 'completed' ? UiComponents.renderRecommendationBadge(r.recommendation) : '<span class="text-amber-700">Assigned</span>'
+                <strong>${UiComponents.escapeHtml(r.reviewer_name)}</strong>: ${r.status === 'completed' ? UiComponents.renderRecommendationBadge(r.recommendation) : '<span class="text-amber-700">Assigned</span>'
               }
-                ${
-                  isCoordinator
-                    ? `<button type="button" data-remove-reviewer="${UiComponents.escapeHtml(r.id)}" title="Hapus Reviewer" class="text-rose-600 hover:text-rose-800 font-extrabold px-1">&times;</button>`
-                    : ''
-                }
+                ${isCoordinator
+                ? `<button type="button" data-remove-reviewer="${UiComponents.escapeHtml(r.id)}" title="Hapus Reviewer" class="text-rose-600 hover:text-rose-800 font-extrabold px-1">&times;</button>`
+                : ''
+              }
               </div>`
           )
           .join('');
@@ -658,11 +658,10 @@ export class DashboardView {
               <div class="text-[11px] text-slate-500 mt-1">${UiComponents.escapeHtml(s.author_name)} (${UiComponents.escapeHtml(s.author_affiliation || '-')})</div>
             </td>
             <td class="py-3.5 px-3 whitespace-nowrap">
-              ${
-                s.plagiarism_score
-                  ? `<span class="px-2 py-1 rounded-lg font-bold ${Number(s.plagiarism_score) <= 30 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${UiComponents.escapeHtml(s.plagiarism_score)}%</span>`
-                  : '<span class="text-slate-400">Belum dicek</span>'
-              }
+              ${s.plagiarism_score
+            ? `<span class="px-2 py-1 rounded-lg font-bold ${Number(s.plagiarism_score) <= 30 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${UiComponents.escapeHtml(s.plagiarism_score)}%</span>`
+            : '<span class="text-slate-400">Belum dicek</span>'
+          }
             </td>
             <td class="py-3.5 px-3 min-w-[220px] space-y-1.5">
               <div>
@@ -680,17 +679,16 @@ export class DashboardView {
             </td>
             <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
               <button type="button" data-open-editorial-manage="${UiComponents.escapeHtml(s.id)}" class="px-2.5 py-1.5 rounded-lg font-bold btn-primary-cms">Kelola</button>
-              ${
-                isCoordinator
-                  ? `<button type="button" data-open-assign-editor="${UiComponents.escapeHtml(s.id)}" class="px-2.5 py-1.5 rounded-lg font-bold border border-indigo-400 text-indigo-700 hover:bg-indigo-50">+ Editor</button>`
-                  : ''
-              }
+              <button type="button" data-open-discussion="${UiComponents.escapeHtml(s.id)}" class="px-2.5 py-1.5 rounded-lg font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100">💬 Diskusi</button>
+              ${isCoordinator
+            ? `<button type="button" data-open-assign-editor="${UiComponents.escapeHtml(s.id)}" class="px-2.5 py-1.5 rounded-lg font-bold border border-indigo-400 text-indigo-700 hover:bg-indigo-50">+ Editor</button>`
+            : ''
+          }
               <button type="button" data-open-assign-reviewer="${UiComponents.escapeHtml(s.id)}" class="px-2.5 py-1.5 rounded-lg font-bold border border-cms-secondary text-cms-secondary hover:bg-cms-primary-soft">+ Reviewer</button>
-              ${
-                ['accepted', 'published'].includes(s.status)
-                  ? `<button type="button" data-download-loa="${UiComponents.escapeHtml(s.id)}" class="px-3 py-1.5 rounded-lg font-bold btn-accent-cms">LoA</button>`
-                  : ''
-              }
+              ${['accepted', 'published'].includes(s.status)
+            ? `<button type="button" data-download-loa="${UiComponents.escapeHtml(s.id)}" class="px-3 py-1.5 rounded-lg font-bold btn-accent-cms">LoA</button>`
+            : ''
+          }
             </td>
           </tr>
         `;
@@ -715,8 +713,8 @@ export class DashboardView {
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           ${issues
-            .map(
-              (iss) => `
+        .map(
+          (iss) => `
             <div class="academic-card p-5 flex flex-col justify-between gap-4">
               <div class="space-y-2">
                 <div class="flex items-center justify-between">
@@ -732,8 +730,8 @@ export class DashboardView {
                 ${iss.status === 'published' ? 'Kembalikan ke Draft' : 'Terbitkan Edisi (Publish)'}
               </button>
             </div>`
-            )
-            .join('')}
+        )
+        .join('')}
         </div>
       </div>
     `;
@@ -768,8 +766,8 @@ export class DashboardView {
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${users
-                  .map(
-                    (u) => `
+        .map(
+          (u) => `
                   <tr class="hover:bg-slate-50/70">
                     <td class="py-3 px-4">
                       <div class="font-bold text-slate-900">${UiComponents.escapeHtml(u.full_name)}</div>
@@ -789,8 +787,8 @@ export class DashboardView {
                       <button type="button" data-edit-user="${UiComponents.escapeHtml(u.id)}" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-100">Edit</button>
                     </td>
                   </tr>`
-                  )
-                  .join('')}
+        )
+        .join('')}
               </tbody>
             </table>
           </div>
@@ -1027,12 +1025,11 @@ export class DashboardView {
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${
-                  participants.length
-                    ? participants
-                        .map((p) => {
-                          const isFree = p.is_free_quota === true || String(p.is_free_quota).toLowerCase() === 'true' || p.payment_status === 'lunas_free';
-                          return `
+                ${participants.length
+        ? participants
+          .map((p) => {
+            const isFree = p.is_free_quota === true || String(p.is_free_quota).toLowerCase() === 'true' || p.payment_status === 'lunas_free';
+            return `
                             <tr class="hover:bg-slate-50">
                               <td class="px-4 py-3">
                                 <div class="font-mono text-[11px] text-slate-500">${UiComponents.escapeHtml(p.id)}</div>
@@ -1046,34 +1043,31 @@ export class DashboardView {
                                 <div class="text-[11px] text-slate-600 mt-1">${UiComponents.escapeHtml(p.affiliation || '-')}</div>
                               </td>
                               <td class="px-4 py-3">
-                                ${
-                                  isFree
-                                    ? `<span class="font-bold text-emerald-700">Masuk Free 50 (#${UiComponents.escapeHtml(String(p.quota_slot || '-'))}/50)</span>`
-                                    : `<span class="font-semibold text-slate-600">Tidak Masuk Free (Rp 50.000)</span>`
-                                }
+                                ${isFree
+                ? `<span class="font-bold text-emerald-700">Masuk Free 50 (#${UiComponents.escapeHtml(String(p.quota_slot || '-'))}/50)</span>`
+                : `<span class="font-semibold text-slate-600">Tidak Masuk Free (Rp 50.000)</span>`
+              }
                               </td>
                               <td class="px-4 py-3 space-y-1">
                                 <div>${this.renderPaymentBadge(p.payment_status, p.is_free_quota, p.quota_slot)}</div>
-                                ${
-                                  p.payment_proof_url
-                                    ? `<a href="${UiComponents.escapeHtml(p.payment_proof_url)}" target="_blank" rel="noopener" class="inline-block text-[11px] font-bold text-blue-700 underline">Lihat Bukti</a>`
-                                    : '<span class="text-[11px] text-slate-400">Tidak ada file</span>'
-                                }
+                                ${p.payment_proof_url
+                ? `<a href="${UiComponents.escapeHtml(p.payment_proof_url)}" target="_blank" rel="noopener" class="inline-block text-[11px] font-bold text-blue-700 underline">Lihat Bukti</a>`
+                : '<span class="text-[11px] text-slate-400">Tidak ada file</span>'
+              }
                               </td>
                               <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                                ${
-                                  !isFree
-                                    ? `<button type="button" data-verify-participant-payment="${UiComponents.escapeHtml(p.id)}" data-payment-status="lunas" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">Lunas</button>
+                                ${!isFree
+                ? `<button type="button" data-verify-participant-payment="${UiComponents.escapeHtml(p.id)}" data-payment-status="lunas" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">Lunas</button>
                                        <button type="button" data-verify-participant-payment="${UiComponents.escapeHtml(p.id)}" data-payment-status="belum_bayar" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold hover:bg-rose-200">Belum</button>`
-                                    : '<span class="text-[11px] text-emerald-700 font-semibold">Otomatis Lunas</span>'
-                                }
+                : '<span class="text-[11px] text-emerald-700 font-semibold">Otomatis Lunas</span>'
+              }
                               </td>
                             </tr>
                           `;
-                        })
-                        .join('')
-                    : '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Belum ada pendaftar peserta non-pemakalah.</td></tr>'
-                }
+          })
+          .join('')
+        : '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Belum ada pendaftar peserta non-pemakalah.</td></tr>'
+      }
               </tbody>
             </table>
           </div>
@@ -1097,10 +1091,9 @@ export class DashboardView {
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${
-                  submissions.length
-                    ? submissions
-                        .map((s) => `
+                ${submissions.length
+        ? submissions
+          .map((s) => `
                           <tr class="hover:bg-slate-50">
                             <td class="px-4 py-3 max-w-xs">
                               <div class="font-mono text-[11px] text-slate-500">${UiComponents.escapeHtml(s.id)}</div>
@@ -1110,11 +1103,10 @@ export class DashboardView {
                             <td class="px-4 py-3">${UiComponents.renderStatusBadge(s.status)}</td>
                             <td class="px-4 py-3">${this.renderPaymentBadge(s.payment_status || 'belum_bayar')}</td>
                             <td class="px-4 py-3">
-                              ${
-                                s.payment_proof_url
-                                  ? `<a href="${UiComponents.escapeHtml(s.payment_proof_url)}" target="_blank" rel="noopener" class="text-[11px] font-bold text-blue-700 underline">Lihat Bukti Transfer</a>`
-                                  : '<span class="text-[11px] text-slate-400">Belum diunggah</span>'
-                              }
+                              ${s.payment_proof_url
+              ? `<a href="${UiComponents.escapeHtml(s.payment_proof_url)}" target="_blank" rel="noopener" class="text-[11px] font-bold text-blue-700 underline">Lihat Bukti Transfer</a>`
+              : '<span class="text-[11px] text-slate-400">Belum diunggah</span>'
+            }
                             </td>
                             <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
                               <button type="button" data-verify-submission-payment="${UiComponents.escapeHtml(s.id)}" data-payment-status="lunas" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">Lunas</button>
@@ -1122,9 +1114,9 @@ export class DashboardView {
                             </td>
                           </tr>
                         `)
-                        .join('')
-                    : '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Belum ada naskah baru yang disubmit.</td></tr>'
-                }
+          .join('')
+        : '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Belum ada naskah baru yang disubmit.</td></tr>'
+      }
               </tbody>
             </table>
           </div>
@@ -1219,14 +1211,14 @@ export class DashboardView {
               <select id="log-action-filter" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white font-semibold">
                 <option value="">Semua Aksi</option>
                 ${Object.entries(ACTIVITY_ACTION_META)
-                  .map(([k, v]) => `<option value="${k}">${UiComponents.escapeHtml(v.label)}</option>`)
-                  .join('')}
+        .map(([k, v]) => `<option value="${k}">${UiComponents.escapeHtml(v.label)}</option>`)
+        .join('')}
               </select>
               <select id="log-role-filter" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white font-semibold">
                 <option value="">Semua Peran</option>
                 ${Object.entries(ROLE_LABELS)
-                  .map(([k, v]) => `<option value="${k}">${UiComponents.escapeHtml(v)}</option>`)
-                  .join('')}
+        .map(([k, v]) => `<option value="${k}">${UiComponents.escapeHtml(v)}</option>`)
+        .join('')}
                 <option value="system">Sistem</option>
                 <option value="security">Keamanan</option>
               </select>
@@ -1308,8 +1300,8 @@ export class DashboardView {
           l.user_role === 'system'
             ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">Sistem</span>'
             : l.user_role === 'security'
-            ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">Keamanan</span>'
-            : UiComponents.renderRoleBadge(l.user_role);
+              ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">Keamanan</span>'
+              : UiComponents.renderRoleBadge(l.user_role);
 
         return `
           <tr class="hover:bg-slate-50/80">

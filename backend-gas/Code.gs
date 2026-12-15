@@ -27,7 +27,8 @@ const SHEETS = {
   SUBMISSIONS: 'Submissions',
   REVIEWS: 'Reviews',
   LOGS: 'Logs',
-  PARTICIPANTS: 'Participants'
+  PARTICIPANTS: 'Participants',
+  DISCUSSIONS: 'Discussions'
 };
 
 const FREE_PARTICIPANT_QUOTA = 50;
@@ -74,7 +75,20 @@ const SCHEMA = {
     'payment_status',
     'payment_proof_url',
     'assigned_editor_id',
-    'editor_notes'
+    'editor_notes',
+    'editor_file_url'
+  ],
+  Discussions: [
+    'id',
+    'submission_id',
+    'channel',
+    'review_id',
+    'sender_id',
+    'sender_role',
+    'sender_label',
+    'message',
+    'attachment_url',
+    'created_at'
   ],
   Reviews: [
     'id',
@@ -550,6 +564,9 @@ function doPost(e) {
 
       case 'submitReview':
         return jsonResponse_(handleSubmitReview_(token, payload));
+
+      case 'postDiscussion':
+        return jsonResponse_(handlePostDiscussion_(token, payload));
 
       // --- ISSUES (EDITORIAL) ---
       case 'createIssue':
@@ -1235,6 +1252,7 @@ function handleGetDashboardData_(token) {
   const allSubmissions = sheetToObjects_(getSheet_(SHEETS.SUBMISSIONS));
   const allReviews = sheetToObjects_(getSheet_(SHEETS.REVIEWS));
   const allLogs = sheetToObjects_(getSheet_(SHEETS.LOGS));
+  const allDiscussions = sheetToObjects_(getSheet_(SHEETS.DISCUSSIONS));
 
   const isEditorial = EDITORIAL_ROLES.indexOf(currentUser.role) !== -1;
   const isCoordinator = COORDINATOR_ROLES.indexOf(currentUser.role) !== -1;
@@ -1260,13 +1278,17 @@ function handleGetDashboardData_(token) {
           const revUser = userMap[r.reviewer_id] || {};
           return Object.assign({}, r, { reviewer_name: revUser.full_name || 'Reviewer' });
         });
+      const subDiscussions = allDiscussions
+        .filter(function (d) { return d.submission_id === s.id; })
+        .sort(function (a, b) { return String(a.created_at || '').localeCompare(String(b.created_at || '')); });
       return Object.assign({}, s, {
         author_name: author.full_name || 'Penulis',
         author_email: author.email || '',
         author_affiliation: author.affiliation || '',
         assigned_editors: assignedEditors,
         assigned_editor_name: assignedEditors.map(function (e) { return e.full_name; }).join(', '),
-        reviews: subReviews
+        reviews: subReviews,
+        discussions: subDiscussions
       });
     });
   } else if (currentUser.role === 'author') {
@@ -1286,10 +1308,19 @@ function handleGetDashboardData_(token) {
               reviewed_at: r.reviewed_at
             };
           });
+        // Double-Blind: sembunyikan nama asli reviewer pada diskusi/riwayat
+        const subDiscussions = allDiscussions
+          .filter(function (d) { return d.submission_id === s.id; })
+          .map(function (d) {
+            const safeLabel = d.sender_role === 'reviewer' ? 'Mitra Bestari (Double-Blind)' : d.sender_label;
+            return Object.assign({}, d, { sender_label: safeLabel });
+          })
+          .sort(function (a, b) { return String(a.created_at || '').localeCompare(String(b.created_at || '')); });
         return Object.assign({}, s, {
           author_name: currentUser.full_name,
           author_affiliation: currentUser.affiliation,
-          reviews: subReviews
+          reviews: subReviews,
+          discussions: subDiscussions
         });
       });
   }
@@ -1320,7 +1351,14 @@ function handleGetDashboardData_(token) {
         manuscript_abstract: sub.abstract || '-',
         manuscript_keywords: sub.keywords || '-',
         manuscript_file_url: sub.file_manuscript_url || '',
-        manuscript_status: sub.status || ''
+        manuscript_status: sub.status || '',
+        discussions: allDiscussions
+          .filter(function (d) { return d.submission_id === r.submission_id && (d.channel === 'reviewer' || d.channel === 'history'); })
+          .map(function (d) {
+            const safeLabel = d.sender_role === 'author' ? 'Penulis (Double-Blind)' : (d.sender_role === 'reviewer' && d.sender_id !== currentUser.id ? 'Reviewer Lain (Double-Blind)' : d.sender_label);
+            return Object.assign({}, d, { sender_label: safeLabel });
+          })
+          .sort(function (a, b) { return String(a.created_at || '').localeCompare(String(b.created_at || '')); })
       };
     });
   }
@@ -1411,11 +1449,13 @@ function handleCreateSubmission_(token, payload) {
     payment_status: 'belum_bayar',
     payment_proof_url: '',
     assigned_editor_id: '',
-    editor_notes: ''
+    editor_notes: '',
+    editor_file_url: ''
   };
 
   appendObjectRow_(getSheet_(SHEETS.SUBMISSIONS), SCHEMA.Submissions, submission);
   appendLog_(user.id, 'CREATE_SUBMISSION', 'Naskah baru disubmit: ' + submission.id + ' - ' + title);
+  appendDiscussionEntry_(submission.id, 'history', '', user.id, 'author', user.full_name, 'Naskah awal disubmit oleh Pemakalah.', fileUrl);
 
   sendHtmlEmailSafe_(
     user.email,
@@ -1466,6 +1506,17 @@ function handleSubmitRevision_(token, payload) {
 
   updateObjectRow_(sheet, SCHEMA.Submissions, found.rowIndex, Object.assign({}, found.obj, updates));
   appendLog_(user.id, 'SUBMIT_REVISION', 'Penulis mengunggah revisi naskah: ' + subId);
+  const revNote = String(payload.revision_note || '').trim();
+  appendDiscussionEntry_(
+    subId,
+    'history',
+    '',
+    user.id,
+    'author',
+    user.full_name,
+    'Pemakalah mengunggah naskah revisi.' + (revNote ? ' Catatan: ' + revNote : ''),
+    updates.file_manuscript_url
+  );
 
   sendHtmlEmailSafe_(
     getManagerNotificationEmails_(),
@@ -1500,6 +1551,7 @@ function handleUpdateSubmission_(token, payload) {
     doi: payload.doi !== undefined ? String(payload.doi) : found.obj.doi,
     pages: payload.pages !== undefined ? String(payload.pages) : found.obj.pages,
     editor_notes: payload.editor_notes !== undefined ? String(payload.editor_notes) : (found.obj.editor_notes || ''),
+    editor_file_url: payload.editor_file_url !== undefined ? String(payload.editor_file_url) : (found.obj.editor_file_url || ''),
     updated_at: new Date().toISOString()
   });
 
@@ -1512,12 +1564,43 @@ function handleUpdateSubmission_(token, payload) {
   appendLog_(user.id, 'UPDATE_SUBMISSION', 'Update naskah ' + subId + ' -> status: ' + updated.status);
 
   const notesChanged = payload.editor_notes !== undefined && String(payload.editor_notes).trim() !== String(found.obj.editor_notes || '').trim();
-  if ((found.obj.status !== updated.status && ['revision_required', 'accepted', 'published', 'rejected'].indexOf(updated.status) !== -1) || notesChanged) {
+  const editorFileChanged = payload.editor_file_url !== undefined && String(payload.editor_file_url).trim() !== String(found.obj.editor_file_url || '').trim();
+  const statusChanged = found.obj.status !== updated.status;
+
+  if (statusChanged || notesChanged || editorFileChanged) {
+    appendDiscussionEntry_(
+      subId,
+      'history',
+      '',
+      user.id,
+      user.role,
+      user.full_name + ' (Editor)',
+      'Keputusan/catatan Editor (Status: ' + updated.status + ')' + (updated.editor_notes ? ' — ' + updated.editor_notes : ''),
+      updated.editor_file_url || ''
+    );
+    if ((notesChanged || editorFileChanged) && (updated.editor_notes || updated.editor_file_url)) {
+      appendDiscussionEntry_(
+        subId,
+        'editor',
+        '',
+        user.id,
+        user.role,
+        user.full_name + ' (Editor)',
+        updated.editor_notes || 'Editor mengirimkan file revisi/komentar naskah.',
+        updated.editor_file_url || ''
+      );
+    }
+  }
+
+  if ((statusChanged && ['revision_required', 'accepted', 'published', 'rejected'].indexOf(updated.status) !== -1) || notesChanged || editorFileChanged) {
     const authorUser = findUserById_(updated.author_id);
     if (authorUser && authorUser.email) {
       let decisionNote = '<p>Status naskah <strong>' + escapeHtmlServer_(updated.title) + '</strong> (' + escapeHtmlServer_(subId) + ') diperbarui menjadi <strong>' + escapeHtmlServer_(updated.status.toUpperCase()) + '</strong>.</p>';
       if (updated.editor_notes) {
         decisionNote += '<p><strong>Catatan Editor:</strong><br/>' + escapeHtmlServer_(updated.editor_notes) + '</p>';
+      }
+      if (updated.editor_file_url) {
+        decisionNote += '<p><strong>File Komentar/Revisi Editor:</strong> <a href="' + escapeHtmlServer_(updated.editor_file_url) + '">Unduh File Revisi Editor</a></p>';
       }
       if (updated.status === 'accepted') {
         decisionNote += '<p>Selamat! Naskah Anda <strong>DITERIMA (Accepted)</strong>. Silakan melakukan pembayaran APC ke <strong>Bank Mandiri 1290004012353 a.n. Dwi Marlina</strong> (konfirmasi WA 081381674008) dan mengunggah bukti transfer melalui <a href="' + APP_PUBLIC_URL + '/dashboard.html#author-submissions">Dashboard Penulis</a> agar dapat diproses ke tahap Editor &amp; Reviewer. LoA resmi juga tersedia di Dashboard.</p>';
@@ -1908,6 +1991,56 @@ function handleSubmitReview_(token, payload) {
   updateObjectRow_(sheet, SCHEMA.Reviews, found.rowIndex, updated);
   appendLog_(user.id, 'SUBMIT_REVIEW', 'Menyelesaikan review ' + reviewId + ' (' + recommendation + ')');
 
+  // Sinkronkan status naskah & catat riwayat revisi jika Reviewer merekomendasikan revisi
+  const subSheet = getSheet_(SHEETS.SUBMISSIONS);
+  const subFound = findRowByField_(subSheet, 'id', updated.submission_id);
+  const finalFileUrl = updated.review_file_url || '';
+
+  appendDiscussionEntry_(
+    updated.submission_id,
+    'history',
+    reviewId,
+    user.id,
+    'reviewer',
+    'Mitra Bestari (Double-Blind)',
+    'Hasil review dikirim (' + recommendation + '): ' + commentsToAuthor,
+    finalFileUrl
+  );
+  appendDiscussionEntry_(
+    updated.submission_id,
+    'reviewer',
+    reviewId,
+    user.id,
+    'reviewer',
+    'Mitra Bestari (Double-Blind)',
+    commentsToAuthor,
+    finalFileUrl
+  );
+
+  if (subFound) {
+    const subObj = subFound.obj;
+    const isRevisionRec = (recommendation === 'minor_revision' || recommendation === 'major_revision');
+    // Jangan biarkan status tetap 'accepted' atau 'under_review' jika Reviewer meminta revisi!
+    if (isRevisionRec && subObj.status !== 'published') {
+      updateObjectRow_(subSheet, SCHEMA.Submissions, subFound.rowIndex, Object.assign({}, subObj, {
+        status: 'revision_required',
+        updated_at: new Date().toISOString()
+      }));
+      const authorUser = findUserById_(subObj.author_id);
+      if (authorUser && authorUser.email) {
+        sendHtmlEmailSafe_(
+          authorUser.email,
+          'Revisi Diperlukan dari Reviewer (' + updated.submission_id + ')',
+          '<p>Halo <strong>' + escapeHtmlServer_(authorUser.full_name) + '</strong>,</p>' +
+          '<p>Mitra Bestari telah memberikan hasil telaah (<strong>' + escapeHtmlServer_(recommendation) + '</strong>) untuk naskah <strong>' + escapeHtmlServer_(subObj.title) + '</strong>.</p>' +
+          '<p><strong>Catatan Reviewer:</strong><br/>' + escapeHtmlServer_(commentsToAuthor) + '</p>' +
+          (finalFileUrl ? '<p><strong>File Revisi/Komentar Reviewer:</strong> <a href="' + escapeHtmlServer_(finalFileUrl) + '">Unduh File Review</a></p>' : '') +
+          '<p>Silakan buka <a href="' + APP_PUBLIC_URL + '/dashboard.html#author-submissions">Dashboard Penulis</a> untuk melihat riwayat revisi, berdiskusi, dan mengunggah file perbaikan.</p>'
+        );
+      }
+    }
+  }
+
   sendHtmlEmailSafe_(
     getManagerNotificationEmails_(),
     'Hasil Review Selesai: ' + updated.submission_id + ' (' + recommendation + ')',
@@ -1920,6 +2053,101 @@ function handleSubmitReview_(token, payload) {
   );
 
   return { success: true, data: updated, message: 'Hasil review berhasil dikirim. E-Sertifikat Reviewer kini tersedia!' };
+}
+
+function appendDiscussionEntry_(submissionId, channel, reviewId, senderId, senderRole, senderLabel, message, attachmentUrl) {
+  try {
+    const discSheet = getSheet_(SHEETS.DISCUSSIONS);
+    const entry = {
+      id: generateId_('DSC'),
+      submission_id: String(submissionId || ''),
+      channel: String(channel || 'editor'),
+      review_id: String(reviewId || ''),
+      sender_id: String(senderId || ''),
+      sender_role: String(senderRole || ''),
+      sender_label: String(senderLabel || ''),
+      message: String(message || ''),
+      attachment_url: String(attachmentUrl || ''),
+      created_at: new Date().toISOString()
+    };
+    appendObjectRow_(discSheet, SCHEMA.Discussions, entry);
+    return entry;
+  } catch (err) {
+    return null;
+  }
+}
+
+function handlePostDiscussion_(token, payload) {
+  const user = verifyToken_(token);
+  const submissionId = String(payload.submission_id || '').trim();
+  const channel = payload.channel === 'reviewer' ? 'reviewer' : 'editor';
+  const message = String(payload.message || '').trim();
+  const attachmentUrl = String(payload.attachment_url || '').trim();
+
+  if (!submissionId || (!message && !attachmentUrl)) {
+    return { success: false, error: 'Pesan atau file lampiran diskusi wajib diisi.' };
+  }
+
+  const subFound = findRowByField_(getSheet_(SHEETS.SUBMISSIONS), 'id', submissionId);
+  if (!subFound) {
+    return { success: false, error: 'Naskah tidak ditemukan.' };
+  }
+
+  const isEditorial = EDITORIAL_ROLES.indexOf(user.role) !== -1;
+  const isAuthor = subFound.obj.author_id === user.id;
+  const isAssignedReviewer = sheetToObjects_(getSheet_(SHEETS.REVIEWS)).some(function (r) {
+    return r.submission_id === submissionId && r.reviewer_id === user.id;
+  });
+
+  if (!isEditorial && !isAuthor && !isAssignedReviewer) {
+    return { success: false, error: 'Anda tidak berwenang mengirim pesan pada diskusi naskah ini.' };
+  }
+
+  const senderRole = isAuthor ? 'author' : (isEditorial ? 'editor' : 'reviewer');
+  let senderLabel = user.full_name;
+  if (channel === 'reviewer') {
+    if (senderRole === 'author') senderLabel = 'Penulis (Double-Blind)';
+    else if (senderRole === 'reviewer') senderLabel = 'Mitra Bestari (Double-Blind)';
+    else senderLabel = user.full_name + ' (Editor)';
+  } else if (isEditorial) {
+    senderLabel = user.full_name + ' (Editor)';
+  }
+
+  const entry = appendDiscussionEntry_(
+    submissionId,
+    channel,
+    String(payload.review_id || ''),
+    user.id,
+    senderRole,
+    senderLabel,
+    message || 'Mengunggah file lampiran diskusi.',
+    attachmentUrl
+  );
+
+  appendLog_(user.id, 'POST_DISCUSSION', 'Diskusi [' + channel + '] pada naskah ' + submissionId);
+
+  // Notifikasi email ke pihak terkait
+  const authorUser = findUserById_(subFound.obj.author_id);
+  if (isAuthor) {
+    sendHtmlEmailSafe_(
+      getManagerNotificationEmails_(),
+      'Pesan Diskusi Baru dari Pemakalah (' + submissionId + ')',
+      '<p>Pemakalah mengirim pesan diskusi pada channel <strong>' + escapeHtmlServer_(channel) + '</strong> untuk naskah <strong>' + escapeHtmlServer_(subFound.obj.title) + '</strong>:</p>' +
+      '<blockquote>' + escapeHtmlServer_(message) + '</blockquote>' +
+      (attachmentUrl ? '<p>Lampiran: <a href="' + escapeHtmlServer_(attachmentUrl) + '">Buka File</a></p>' : '')
+    );
+  } else if (authorUser && authorUser.email) {
+    sendHtmlEmailSafe_(
+      authorUser.email,
+      'Pesan Diskusi Baru (' + submissionId + ')',
+      '<p>Ada pesan diskusi baru dari <strong>' + escapeHtmlServer_(senderLabel) + '</strong> untuk naskah <strong>' + escapeHtmlServer_(subFound.obj.title) + '</strong>:</p>' +
+      '<blockquote>' + escapeHtmlServer_(message) + '</blockquote>' +
+      (attachmentUrl ? '<p>Lampiran: <a href="' + escapeHtmlServer_(attachmentUrl) + '">Buka File</a></p>' : '') +
+      '<p>Balas diskusi melalui <a href="' + APP_PUBLIC_URL + '/dashboard.html#author-submissions">Dashboard Penulis</a>.</p>'
+    );
+  }
+
+  return { success: true, data: entry, message: 'Pesan diskusi berhasil dikirim.' };
 }
 
 // ============================================================================

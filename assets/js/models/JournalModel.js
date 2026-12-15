@@ -61,9 +61,22 @@ export class JournalModel {
   static async updateSubmission(payload) {
     return ApiService.post('updateSubmission', {
       ...payload,
+      editor_file_url: payload.editor_file_url !== undefined
+        ? SecurityCrypto.sanitizeUrl(payload.editor_file_url)
+        : undefined,
       file_published_pdf_url: payload.file_published_pdf_url !== undefined
         ? SecurityCrypto.sanitizeUrl(payload.file_published_pdf_url)
         : undefined
+    });
+  }
+
+  static async postDiscussion(payload) {
+    return ApiService.post('postDiscussion', {
+      submission_id: payload.submission_id,
+      channel: payload.channel === 'reviewer' ? 'reviewer' : 'editor',
+      review_id: payload.review_id || '',
+      message: payload.message || '',
+      attachment_url: SecurityCrypto.sanitizeUrl(payload.attachment_url || '')
     });
   }
 
