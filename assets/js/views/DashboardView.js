@@ -383,7 +383,7 @@ export class DashboardView {
         ${mySubs
         .map((sub) => {
           const canLoA = ['accepted', 'published'].includes(sub.status);
-          const canRevise = ['revision_required', 'desk_eval', 'submitted'].includes(sub.status);
+          const canRevise = !['published', 'rejected'].includes(sub.status);
           const reviews = sub.reviews || [];
 
           return `
@@ -463,10 +463,239 @@ export class DashboardView {
                       </div>`
               : ''
             }
+
+                <!-- Peer Review Per Round (Round 1, Round 2, ...) & Editor Decision -->
+                ${this.renderPeerReviewRoundsSection(sub, false)}
               </div>
             `;
         })
         .join('')}
+      </div>
+    `;
+  }
+
+  static buildPeerReviewRounds(sub) {
+    const history = (sub.discussions || [])
+      .filter((d) => d.channel === 'history')
+      .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+
+    const rounds = [
+      {
+        round: 1,
+        reviewVersionUrl: sub.file_manuscript_url || '',
+        reviewVersionDate: sub.created_at || '',
+        initiated: sub.created_at || '',
+        lastModified: sub.updated_at || sub.created_at || '',
+        reviewerFiles: [],
+        editorFiles: [],
+        authorVersions: []
+      }
+    ];
+
+    let current = rounds[0];
+    let seenInitialAuthor = false;
+
+    history.forEach((h) => {
+      const msg = String(h.message || '').toLowerCase();
+      const isInitial = !seenInitialAuthor && h.sender_role === 'author' && msg.includes('naskah awal');
+      if (isInitial) {
+        seenInitialAuthor = true;
+        if (h.attachment_url) current.reviewVersionUrl = h.attachment_url;
+        if (h.created_at) {
+          current.reviewVersionDate = h.created_at;
+          current.initiated = h.created_at;
+        }
+        return;
+      }
+
+      const hasFeedbackAlready = current.reviewerFiles.length > 0 || current.editorFiles.length > 0;
+      if (h.sender_role === 'author' && msg.includes('revisi')) {
+        current.authorVersions.push({
+          url: h.attachment_url || sub.file_manuscript_url || '',
+          date: h.created_at || '',
+          note: h.message || ''
+        });
+        current.lastModified = h.created_at || current.lastModified;
+        if (hasFeedbackAlready) {
+          const nextRound = {
+            round: rounds.length + 1,
+            reviewVersionUrl: h.attachment_url || sub.file_manuscript_url || '',
+            reviewVersionDate: h.created_at || '',
+            initiated: h.created_at || '',
+            lastModified: h.created_at || '',
+            reviewerFiles: [],
+            editorFiles: [],
+            authorVersions: []
+          };
+          rounds.push(nextRound);
+          current = nextRound;
+        }
+      } else if (h.sender_role === 'reviewer') {
+        current.reviewerFiles.push({
+          url: h.attachment_url || '',
+          date: h.created_at || '',
+          note: h.message || ''
+        });
+        current.lastModified = h.created_at || current.lastModified;
+      } else {
+        if (h.attachment_url) {
+          current.editorFiles.push({
+            url: h.attachment_url,
+            date: h.created_at || '',
+            note: h.message || ''
+          });
+        }
+        current.lastModified = h.created_at || current.lastModified;
+      }
+    });
+
+    // Fallback untuk data lama sebelum riwayat aktif
+    if (!rounds[0].reviewerFiles.length) {
+      (sub.reviews || []).forEach((r) => {
+        if (r.review_file_url || r.reviewed_at) {
+          rounds[0].reviewerFiles.push({
+            url: r.review_file_url || '',
+            date: r.reviewed_at || '',
+            note: r.recommendation || ''
+          });
+        }
+      });
+    }
+    if (!rounds[0].editorFiles.length && sub.editor_file_url) {
+      rounds[0].editorFiles.push({
+        url: sub.editor_file_url,
+        date: sub.updated_at || '',
+        note: sub.editor_notes || 'File Revisi Editor'
+      });
+    }
+
+    return rounds;
+  }
+
+  static renderPeerReviewRoundsSection(sub, isEditorial = false) {
+    const rounds = this.buildPeerReviewRounds(sub);
+    const statusLabel = SUBMISSION_STATUS[sub.status]?.label || sub.status;
+    const canRevise = !isEditorial && !['published', 'rejected'].includes(sub.status);
+    const shortName = (prefix, idx, ext = 'DOCX') => `${UiComponents.escapeHtml(sub.id)}-${prefix}-${idx}.${ext}`;
+
+    const roundsHtml = rounds
+      .map(
+        (rd) => `
+        <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+          <div class="px-3.5 py-2 bg-slate-100 border-b border-slate-200 font-extrabold text-xs text-cms-secondary">
+            Round ${rd.round}
+          </div>
+          <div class="divide-y divide-slate-100 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-12 px-3.5 py-2 gap-1">
+              <div class="sm:col-span-4 font-semibold text-slate-500">Review Version</div>
+              <div class="sm:col-span-8">
+                ${rd.reviewVersionUrl
+                  ? `<a href="${UiComponents.escapeHtml(rd.reviewVersionUrl)}" target="_blank" rel="noopener" class="text-blue-700 font-bold hover:underline">${shortName('RV', rd.round)}</a> <span class="text-[11px] text-slate-400 ml-1">${UiComponents.formatDate(rd.reviewVersionDate)}</span>`
+                  : '<span class="text-slate-400">None</span>'}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 px-3.5 py-2 gap-1">
+              <div class="sm:col-span-4 font-semibold text-slate-500">Initiated</div>
+              <div class="sm:col-span-8 text-slate-700">${rd.initiated ? UiComponents.formatDate(rd.initiated) : '—'}</div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 px-3.5 py-2 gap-1">
+              <div class="sm:col-span-4 font-semibold text-slate-500">Last modified</div>
+              <div class="sm:col-span-8 text-slate-700">${rd.lastModified ? UiComponents.formatDate(rd.lastModified) : '—'}</div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 px-3.5 py-2 gap-1">
+              <div class="sm:col-span-4 font-semibold text-slate-500">Uploaded file (Reviewer)</div>
+              <div class="sm:col-span-8 space-y-1">
+                ${rd.reviewerFiles.filter((f) => f.url).length
+                  ? rd.reviewerFiles
+                      .filter((f) => f.url)
+                      .map((f, i) => `<div><a href="${UiComponents.escapeHtml(f.url)}" target="_blank" rel="noopener" class="text-amber-700 font-bold hover:underline">📎 ${shortName('REV', rd.round + '.' + (i + 1))}</a> <span class="text-[11px] text-slate-400 ml-1">${UiComponents.formatDate(f.date)}</span></div>`)
+                      .join('')
+                  : '<span class="text-slate-400">None</span>'}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 px-3.5 py-2 gap-1">
+              <div class="sm:col-span-4 font-semibold text-slate-500">Editor Version</div>
+              <div class="sm:col-span-8 space-y-1">
+                ${rd.editorFiles.length
+                  ? rd.editorFiles
+                      .map((f, i) => `<div><a href="${UiComponents.escapeHtml(f.url)}" target="_blank" rel="noopener" class="text-indigo-700 font-bold hover:underline">📎 ${shortName('ED', rd.round + '.' + (i + 1))}</a> <span class="text-[11px] text-slate-400 ml-1">${UiComponents.formatDate(f.date)}</span></div>`)
+                      .join('')
+                  : '<span class="text-slate-400">None</span>'}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 px-3.5 py-2 gap-1">
+              <div class="sm:col-span-4 font-semibold text-slate-500">Author Version</div>
+              <div class="sm:col-span-8 space-y-1">
+                ${rd.authorVersions.length
+                  ? rd.authorVersions
+                      .map((f, i) => `<div><a href="${UiComponents.escapeHtml(f.url)}" target="_blank" rel="noopener" class="text-emerald-700 font-bold hover:underline">📎 ${shortName('AU', rd.round + '.' + (i + 1))}</a> <span class="text-[11px] text-slate-400 ml-1">${UiComponents.formatDate(f.date)}</span></div>`)
+                      .join('')
+                  : '<span class="text-slate-400">None</span>'}
+              </div>
+            </div>
+          </div>
+        </div>`
+      )
+      .join('');
+
+    return `
+      <div class="border-t border-slate-200 pt-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-cms-secondary">Peer Review (Per Putaran / Round)</div>
+          <span class="text-[11px] text-slate-500">${rounds.length} Putaran Review</span>
+        </div>
+
+        <div class="space-y-3">${roundsHtml}</div>
+
+        <!-- Blok Editor Decision -->
+        <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50/70">
+          <div class="px-3.5 py-2 bg-cms-secondary text-white font-extrabold text-xs">Editor Decision</div>
+          <div class="divide-y divide-slate-200/80 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-12 px-3.5 py-2.5 gap-1">
+              <div class="sm:col-span-4 font-semibold text-slate-600">Decision</div>
+              <div class="sm:col-span-8 space-y-1">
+                <div class="font-bold text-cms-secondary">${UiComponents.escapeHtml(statusLabel)}</div>
+                ${sub.editor_notes ? `<div class="text-slate-600 whitespace-pre-line">${UiComponents.escapeHtml(sub.editor_notes)}</div>` : ''}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 px-3.5 py-2.5 gap-1 items-center">
+              <div class="sm:col-span-4 font-semibold text-slate-600">Notify &amp; Discussion</div>
+              <div class="sm:col-span-8 flex flex-wrap gap-2">
+                <button type="button" data-open-discussion="${UiComponents.escapeHtml(sub.id)}" data-discussion-tab="editor" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-cms-secondary font-bold hover:bg-slate-100">
+                  ✉️ Editor/Author Email &amp; Diskusi
+                </button>
+                <button type="button" data-open-discussion="${UiComponents.escapeHtml(sub.id)}" data-discussion-tab="reviewer" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 font-bold hover:bg-amber-50">
+                  🔒 Diskusi Reviewer
+                </button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 px-3.5 py-2.5 gap-1">
+              <div class="sm:col-span-4 font-semibold text-slate-600">Editor Version</div>
+              <div class="sm:col-span-8">
+                ${sub.editor_file_url
+                  ? `<a href="${UiComponents.escapeHtml(sub.editor_file_url)}" target="_blank" rel="noopener" class="text-indigo-700 font-bold hover:underline">📎 Unduh Editor Version ↗</a>`
+                  : '<span class="text-slate-400">None</span>'}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 px-3.5 py-2.5 gap-1">
+              <div class="sm:col-span-4 font-semibold text-slate-600">Author Version</div>
+              <div class="sm:col-span-8">
+                ${sub.file_manuscript_url
+                  ? `<a href="${UiComponents.escapeHtml(sub.file_manuscript_url)}" target="_blank" rel="noopener" class="text-blue-700 font-bold hover:underline">📎 Unduh Author Version Terbaru ↗</a>`
+                  : '<span class="text-slate-400">None</span>'}
+              </div>
+            </div>
+            ${canRevise ? `
+            <div class="grid grid-cols-1 sm:grid-cols-12 px-3.5 py-2.5 gap-2 items-center bg-white">
+              <div class="sm:col-span-4 font-semibold text-slate-600">Upload Author Version</div>
+              <div class="sm:col-span-8">
+                <button type="button" data-open-revision="${UiComponents.escapeHtml(sub.id)}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-orange-500 text-white hover:bg-orange-600">
+                  📤 Upload File Revisi Baru
+                </button>
+              </div>
+            </div>` : ''}
+          </div>
+        </div>
       </div>
     `;
   }
@@ -679,6 +908,7 @@ export class DashboardView {
             </td>
             <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
               <button type="button" data-open-editorial-manage="${UiComponents.escapeHtml(s.id)}" class="px-2.5 py-1.5 rounded-lg font-bold btn-primary-cms">Kelola</button>
+              <button type="button" data-open-rounds="${UiComponents.escapeHtml(s.id)}" class="px-2.5 py-1.5 rounded-lg font-bold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100">📋 Round</button>
               <button type="button" data-open-discussion="${UiComponents.escapeHtml(s.id)}" class="px-2.5 py-1.5 rounded-lg font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100">💬 Diskusi</button>
               ${isCoordinator
             ? `<button type="button" data-open-assign-editor="${UiComponents.escapeHtml(s.id)}" class="px-2.5 py-1.5 rounded-lg font-bold border border-indigo-400 text-indigo-700 hover:bg-indigo-50">+ Editor</button>`

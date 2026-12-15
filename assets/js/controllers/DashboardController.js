@@ -679,6 +679,38 @@ class DashboardController {
     });
   }
 
+  openRoundsModal(submissionId) {
+    const sub = (this.data.submissions || []).find((s) => s.id === submissionId);
+    if (!sub) return;
+
+    UiComponents.openModal({
+      title: `Peer Review & Editor Decision (${sub.id})`,
+      size: 'max-w-3xl',
+      bodyHtml: `
+        <div class="space-y-4">
+          <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50/70 text-xs">
+            <div class="px-3.5 py-2 bg-slate-100 border-b border-slate-200 font-extrabold text-cms-secondary">Submission Summary</div>
+            <div class="divide-y divide-slate-200/70">
+              <div class="grid grid-cols-1 sm:grid-cols-12 px-3.5 py-2 gap-1">
+                <div class="sm:col-span-4 font-semibold text-slate-500">Authors</div>
+                <div class="sm:col-span-8 font-bold text-slate-800">${UiComponents.escapeHtml(sub.author_name || '-')}</div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 px-3.5 py-2 gap-1">
+                <div class="sm:col-span-4 font-semibold text-slate-500">Title</div>
+                <div class="sm:col-span-8 font-bold text-cms-secondary">${UiComponents.escapeHtml(sub.title || '-')}</div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 px-3.5 py-2 gap-1">
+                <div class="sm:col-span-4 font-semibold text-slate-500">Editor</div>
+                <div class="sm:col-span-8 text-slate-700">${UiComponents.escapeHtml(sub.assigned_editor_name || 'Belum ditugaskan')}</div>
+              </div>
+            </div>
+          </div>
+          ${DashboardView.renderPeerReviewRoundsSection(sub, true)}
+        </div>
+      `
+    });
+  }
+
   openDiscussionModal(submissionId, defaultTab = 'history') {
     const sub = (this.data.submissions || []).find((s) => s.id === submissionId);
     const revItem = (this.data.reviews || []).find((r) => r.submission_id === submissionId);
@@ -1393,6 +1425,12 @@ class DashboardController {
       const assignEditorBtn = e.target.closest('[data-open-assign-editor]');
       if (assignEditorBtn) {
         this.openAssignEditorModal(assignEditorBtn.dataset.openAssignEditor);
+        return;
+      }
+
+      const roundsBtn = e.target.closest('[data-open-rounds]');
+      if (roundsBtn) {
+        this.openRoundsModal(roundsBtn.dataset.openRounds);
         return;
       }
 
