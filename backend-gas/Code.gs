@@ -396,7 +396,7 @@ function seedLegacyIssuesAndReviewers() {
     { id: 'USR-REV-005', username: 'rev.amrilmutoi', full_name: 'Dr. Amril Mutoi Siregar, M.Kom', affiliation: 'Institut Teknologi Sains Bandung', email: 'amril.mutoi@reviewer.semnasristek.id' },
     { id: 'USR-REV-006', username: 'rev.enengtita', full_name: 'Dr. Eneng Tita Tosida, M.Si., M.Kom', affiliation: 'Universitas Pakuan', email: 'eneng.tita@reviewer.semnasristek.id' },
     { id: 'USR-REV-007', username: 'rev.endangsuhendar', full_name: 'Dr. Endang Suhendar, M.T', affiliation: 'Universitas Indraprasta PGRI', email: 'endang.suhendar@unindra.ac.id' },
-    { id: 'USR-REV-008', username: 'rev.intanmutia', full_name: 'Dr. Intan Mutia, S.T., M.M.S.I', affiliation: 'Universitas Indraprasta PGRI', email: 'intan.mutia@unindra.ac.id' },
+    { id: 'USR-REV-008', username: 'rev.intanmutia', full_name: 'Dr. Intan Mutia, S.T., M.M.S.I', affiliation: 'Universitas Indraprasta PGRI', email: 'as.syifaraa@gmail.com' },
     { id: 'USR-REV-009', username: 'rev.yulianingsih', full_name: 'Dr. Yulianingsih, M.Kom', affiliation: 'Universitas Indraprasta PGRI', email: 'yulianingsih@unindra.ac.id' }
   ];
   let addedRev = 0;
@@ -2907,6 +2907,30 @@ function seedParallelEditors() {
   appendLog_('SYSTEM', 'SEED_PARALLEL_EDITORS', 'Menambahkan ' + added + ' akun Editor dan mengirim ' + emailed + ' email info login.');
   Logger.log('seedParallelEditors() selesai. Akun ditambahkan: ' + added + ', Email terkirim: ' + emailed);
   return { success: true, added: added, emailed: emailed };
+}
+
+/**
+ * Jalankan fungsi ini dari Apps Script Editor untuk mengganti email Bu Intan Mutia
+ * di sheet Users menjadi as.syifaraa@gmail.com.
+ */
+function updateEmailBuIntan() {
+  const sheet = getSheet_(SHEETS.USERS);
+  const users = sheetToObjects_(sheet);
+  let updated = 0;
+
+  users.forEach(function (u, idx) {
+    const uname = String(u.username || '').trim().toLowerCase();
+    if (u.id === 'USR-REV-008' || uname === 'rev.intanmutia') {
+      updateObjectRow_(sheet, SCHEMA.Users, idx + 2, Object.assign({}, u, {
+        email: 'as.syifaraa@gmail.com'
+      }));
+      updated++;
+    }
+  });
+
+  appendLog_('SYSTEM', 'UPDATE_USER_EMAIL', 'Memperbarui email Bu Intan Mutia -> as.syifaraa@gmail.com (' + updated + ')');
+  Logger.log('updateEmailBuIntan() selesai. Diperbarui: ' + updated);
+  return { success: true, updated: updated };
 }
 
 /**
