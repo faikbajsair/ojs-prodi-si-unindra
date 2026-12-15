@@ -10,6 +10,7 @@ export class DashboardView {
   static getNavigationItems(user) {
     const role = user?.role || 'author';
     const isEditorial = EDITORIAL_ROLES.includes(role);
+    const isCoordinator = COORDINATOR_ROLES.includes(role);
     const isAdmin = ADMIN_ROLES.includes(role);
     const isReviewer = role === 'reviewer' || isEditorial;
 
@@ -18,10 +19,10 @@ export class DashboardView {
       { id: 'author-submit', label: 'Submit Naskah Baru', icon: '✍️', visible: true },
       { id: 'author-submissions', label: 'Naskah Saya & LoA', icon: '📄', visible: true },
       { id: 'reviewer-queue', label: 'Tugas Review (Double-Blind)', icon: '🔍', visible: isReviewer },
-      { id: 'editorial-submissions', label: 'Manajemen Naskah', icon: '🗂️', visible: isEditorial },
+      { id: 'editorial-submissions', label: 'Manajemen Naskah, Editor & Reviewer', icon: '🗂️', visible: isEditorial },
       { id: 'editorial-issues', label: 'Volume & Nomor (Issues)', icon: '📚', visible: isEditorial },
       { id: 'admin-payments', label: 'Peserta & Pembayaran', icon: '💳', visible: isEditorial },
-      { id: 'admin-users', label: 'Manajemen Pengguna', icon: '👥', visible: isAdmin },
+      { id: 'admin-users', label: 'Manajemen Pengguna (Editor & Reviewer)', icon: '👥', visible: isAdmin || isCoordinator },
       { id: 'admin-cms', label: 'White-Label CMS', icon: '🎨', visible: isAdmin },
       { id: 'admin-logs', label: 'Log Aktivitas', icon: '🛡️', visible: isAdmin },
       { id: 'profile', label: 'Profil & Keamanan', icon: '⚙️', visible: true }

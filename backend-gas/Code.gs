@@ -1370,8 +1370,8 @@ function handleGetDashboardData_(token) {
       editors: editors,
       participants: allParticipants,
       participantQuota: participantQuota,
-      users: isAdmin ? allUsers : [],
-      logs: isAdmin ? enrichLogs_(allLogs, userMap) : [],
+      users: (isAdmin || isCoordinator) ? allUsers : [],
+      logs: (isAdmin || isAssessor) ? enrichLogs_(allLogs, userMap) : [],
       activeUsers: isAdmin ? getActiveUsersList_() : []
     }
   };
@@ -1990,13 +1990,16 @@ function handleUpdateIssue_(token, payload) {
 
 function handleCreateUser_(token, payload) {
   const admin = verifyToken_(token);
-  requireRoles_(admin, ADMIN_ROLES);
+  requireRoles_(admin, COORDINATOR_ROLES);
 
   const username = String(payload.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
   const password = String(payload.password || 'UnindraSI2026!');
   const fullName = String(payload.full_name || '').trim();
   const email = String(payload.email || '').trim().toLowerCase();
   const role = String(payload.role || 'author');
+  if (role === 'superadmin' && ADMIN_ROLES.indexOf(admin.role) === -1) {
+    return { success: false, error: 'Hanya Super Admin yang dapat membuat akun Administrator.' };
+  }
 
   if (!username || !fullName || !email) {
     return { success: false, error: 'Username, Nama Lengkap, dan Email wajib diisi.' };
@@ -2032,12 +2035,15 @@ function handleCreateUser_(token, payload) {
 
 function handleUpdateUser_(token, payload) {
   const admin = verifyToken_(token);
-  requireRoles_(admin, ADMIN_ROLES);
+  requireRoles_(admin, COORDINATOR_ROLES);
 
   const sheet = getSheet_(SHEETS.USERS);
   const found = findRowByField_(sheet, 'id', String(payload.id || ''));
   if (!found) {
     return { success: false, error: 'Pengguna tidak ditemukan.' };
+  }
+  if ((found.obj.role === 'superadmin' || payload.role === 'superadmin') && ADMIN_ROLES.indexOf(admin.role) === -1) {
+    return { success: false, error: 'Hanya Super Admin yang dapat mengubah akun Administrator.' };
   }
 
   const updated = Object.assign({}, found.obj, {
@@ -2682,16 +2688,20 @@ function seedParallelEditors() {
 function updateRolesKoordinator() {
   const sheet = getSheet_(SHEETS.USERS);
   const users = sheetToObjects_(sheet);
-  const targets = ['syifa.afidah', 'syukriyansyah'];
+  const targetUsernames = ['syifa.afidah', 'syukriyansyah'];
+  const targetEmails = ['syifa.afidah@unindra.ac.id', 'syukrieyansyah@gmail.com'];
   let updated = 0;
 
-  targets.forEach(function (uname) {
-    const found = findRowByField_(sheet, 'username', uname);
-    if (found && found.obj.role !== 'managing_editor') {
-      updateObjectRow_(sheet, SCHEMA.Users, found.rowIndex, Object.assign({}, found.obj, {
-        role: 'managing_editor'
-      }));
-      updated++;
+  users.forEach(function (u, idx) {
+    const uname = String(u.username || '').trim().toLowerCase();
+    const uemail = String(u.email || '').trim().toLowerCase();
+    if (targetUsernames.indexOf(uname) !== -1 || targetEmails.indexOf(uemail) !== -1) {
+      if (u.role !== 'managing_editor') {
+        updateObjectRow_(sheet, SCHEMA.Users, idx + 2, Object.assign({}, u, {
+          role: 'managing_editor'
+        }));
+        updated++;
+      }
     }
   });
 
